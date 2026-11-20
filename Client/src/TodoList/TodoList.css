@@ -1,0 +1,395 @@
+/* ==========================================
+   CONFIGURAZIONE TEMA E VARIABILI (NOTION DARK)
+   ========================================== */
+:root {
+    --bg-page: #191919;          /* Sfondo scuro e profondo del mockup */
+    --bg-section: transparent;   /* Sfondo delle colonne */
+    --bg-card: #222222;          /* Sfondo delle card dei task */
+    --bg-input: #272727;         /* Sfondo per input e form aperti */
+    
+    --border-color: rgba(255, 255, 255, 0.05); /* Bordi impercettibili */
+    --border-hover: rgba(255, 255, 255, 0.1);  /* Hover più marcato */
+    
+    --text-main: #f3f4f6;        /* Testo primario off-white */
+    --text-muted: #8e8e8e;       /* Testo secondario (es. "Add task", "Add description") */
+    --text-subtle: #4d4d4d;      /* Testo opaco per bottoni disattivi o opzioni */
+    
+    /* Priorità - Cerchi vuoti */
+    --priority-high: #eb5757;    /* Rosso */
+    --priority-med: #f2994a;     /* Giallo/Arancione */
+    --priority-low: #38bdf8;     /* Azzurro */
+    
+    --accent-red: #ea4e4e;       /* Il colore del "+" e dei tasti di inserimento */
+}
+
+/* Base della pagina */
+.advanced-todo-board {
+    background-color: var(--bg-page);
+    min-height: 100vh;
+    padding: 40px 50px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-main);
+    box-sizing: border-box;
+}
+
+/* Stile intestazione principale della dashboard */
+.advanced-todo-board h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 36px 0;          /* Distanzia il titolo dalle colonne sottostanti */
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color); /* Linea divisoria sottile in stile Notion */
+    letter-spacing: -0.6px;
+    line-height: 1.2;
+}
+
+.advanced-todo-board .board-description {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 32px;
+}
+
+/* ==========================================
+   BOARD & CONTAINER SEZIONI (ORIZZONTALE)
+   ========================================== */
+.sections-container {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 32px;
+    overflow-x: auto;
+    padding-bottom: 24px;
+    scroll-behavior: smooth;
+}
+
+/* Scrollbar personalizzata per non rovinare il design scuro */
+.sections-container::-webkit-scrollbar {
+    height: 8px;
+}
+.sections-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sections-container::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+}
+.sections-container::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* ==========================================
+   COLONNA / SEZIONE
+   ========================================== */
+.todo-section {
+    min-width: 290px;
+    max-width: 290px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Intestazione Sezione */
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    padding: 0 2px;
+}
+
+.section-header h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #ffffff;
+}
+
+/* Conteggio Task a fianco del nome colonna */
+.section-header h3::after {
+    content: "0"; /* Fallback */
+    font-weight: 400;
+    color: var(--text-subtle);
+    font-size: 13px;
+}
+
+/* Opzioni sezione "•••" */
+.section-header button {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.section-header button:hover {
+    color: var(--text-main);
+}
+
+/* ==========================================
+   LISTA TASK
+   ========================================== */
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+/* ==========================================
+   SINGLE CARD TASK
+   ========================================== */
+.task-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    overflow: hidden;
+}
+
+.task-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================
+   VISTA LETTURA CARD (TASK-VIEW)
+   ========================================== */
+.task-view {
+    display: flex;
+    align-items: flex-start;
+    padding: 14px;
+    gap: 12px;
+    position: relative;
+}
+
+/* Il Cerchio della Priorità (Hollow-ring) */
+.priority-dot {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border-style: solid;
+    border-width: 2.2px;
+    background: transparent;
+    flex-shrink: 0;
+    margin-top: 3px;
+    transition: transform 0.1s ease;
+}
+
+.priority-dot:active {
+    transform: scale(0.9);
+}
+
+.priority-3 { border-color: var(--priority-high); } /* Rosso */
+.priority-2 { border-color: var(--priority-med); }  /* Giallo/Arancione */
+.priority-1 { border-color: var(--priority-low); }  /* Azzurro */
+
+/* Testo del Task */
+.task-view span:nth-of-type(2) {
+    font-size: 14px;
+    line-height: 1.45;
+    color: #eaeaea;
+    flex-grow: 1;
+    word-break: break-word;
+    font-weight: 450;
+}
+
+/* Se inserisci link o file '.md' */
+.task-view span a, .task-view span:nth-of-type(2):contains('.md') {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: #ffffff;
+}
+
+/* Bottoni di Gestione (Modifica/Elimina) - Nascosti di default */
+.task-view button {
+    opacity: 0;
+    pointer-events: none;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.task-card:hover .task-view button {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.task-view button:hover {
+    color: var(--text-main);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* ==========================================
+   STATO DI MODIFICA (TASK-EDIT) & FORM INSERIMENTO
+   ========================================== */
+.task-edit, .add-task-form {
+    padding: 14px;
+    background-color: var(--bg-input);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Input di testo all'interno dei Form */
+.task-edit input, .add-task-form input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    font-size: 14px;
+    padding: 6px 0;
+    outline: none;
+    width: 100%;
+}
+
+.task-edit input:focus, .add-task-form input:focus {
+    border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+
+/* I Selettori dropdown della Priorità */
+.task-edit select, .add-task-form select {
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    outline: none;
+    cursor: pointer;
+    color-scheme: dark; /* Forza il menu nativo del browser a usare il tema scuro */
+}
+
+/* Sfondo scuro solido per le singole opzioni della tendina */
+.task-edit select option, .add-task-form select option {
+    background-color: var(--bg-input);
+    color: var(--text-main);
+}
+
+/* Pulsantiera di gestione */
+.task-edit button, .add-task-form button {
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+/* Bottoni Conferma/Salva (Rosso/Coral) */
+.task-edit button:nth-of-type(1), .add-task-form button:nth-of-type(1) {
+    background-color: var(--accent-red);
+    color: white;
+}
+
+.task-edit button:nth-of-type(1):hover, .add-task-form button:nth-of-type(1):hover {
+    background-color: #f15858;
+}
+
+/* Bottoni Annulla (Grigio/Trasparente) */
+.task-edit button:nth-of-type(2), .add-task-form button:nth-of-type(2) {
+    background: transparent;
+    color: var(--text-muted);
+}
+
+.task-edit button:nth-of-type(2):hover, .add-task-form button:nth-of-type(2):hover {
+    color: var(--text-main);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* ==========================================
+   TRIGGER "+ ADD TASK" (A SCOMPARSA)
+   ========================================== */
+.add-task-trigger {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 4px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    transition: color 0.15s ease;
+    border-radius: 8px;
+}
+
+.add-task-trigger::before {
+    content: "+";
+    color: var(--accent-red); /* Il più rosso del mockup */
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.add-task-trigger:hover {
+    color: var(--text-main);
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* ==========================================
+   AGGIUNGI SEZIONE (ESTERNO - COLONNA DASHDED)
+   ========================================== */
+.create-section {
+    min-width: 290px;
+    max-width: 290px;
+    background-color: transparent;
+    border: 1px dashed rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+}
+
+.create-section input {
+    background-color: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-main);
+    padding: 8px 12px;
+    font-size: 13px;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.create-section input:focus {
+    border-color: var(--border-hover);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.create-section button {
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    padding: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.create-section button:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.15);
+}
