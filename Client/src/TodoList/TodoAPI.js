@@ -1,7 +1,7 @@
 
 function getTodos() {
 
-    return(fetch("http://localhost:5000/api/todos")
+    return(fetch("http://localhost:5000/api/todos/gettodos")
 
     .then(response => {
         if (!response.ok) {
@@ -29,7 +29,7 @@ function addTask(sectionId, taskText, taskPriority) {
     }
     
     return (
-        fetch("http://localhost:5000/api/todos", {
+        fetch("http://localhost:5000/api/todos/addtodo", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

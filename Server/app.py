@@ -1,28 +1,50 @@
+import os
+from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 import json
 from flask_cors import CORS
+from flask_migrate import Migrate
+from models import db, Section, Task
+
+
 
 app = Flask(__name__)
 cors = CORS(app, origins='*')
 
+
+
+load_dotenv()
+
+database_url = os.getenv("DATABASE_URL")
+if not database_url:
+    raise RuntimeError("La variabile d'ambiente DATABASE_URL non è impostata nel file .env")
+
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+
+db.init_app(app)
+migrate = Migrate(app, db)
+
+
+
+
 def read_todos():
-    with open("Todos.json", "r", encoding="utf-8") as file:
-            return json.load(file)
+    with open("todos.json", "r", encoding="utf-8") as file:
+        return json.load(file)
 
 def write_todos(todos):
-     with open("Todos.json", "w", encoding="utf-8") as f:
+     with open("todos.json", "w", encoding="utf-8") as f:
         json.dump(todos, f, indent=2)
             
 
 
 
-@app.route("/api/todos", methods=['GET'])
+@app.route("/api/todos/gettodos", methods=['GET'])
 def get_todos():
     todos = read_todos()
     return jsonify(todos), 200
 
 
-@app.route("/api/todos", methods=['POST'])
+@app.route("/api/todos/addtodo", methods=['POST'])
 def add_todo():
     data = request.get_json()
     todos = read_todos()
