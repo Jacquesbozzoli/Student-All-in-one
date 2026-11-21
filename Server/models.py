@@ -16,7 +16,7 @@ class Section(db.Model):
     def to_dict(self):
         return {
             "id": self.id,
-            "title": self.title,
+            "sectionTitle": self.title,
             "tasks": [
                 t.to_dict()
                 for t in sorted(self.tasks, key=lambda x: x.task_priority, reverse=True)

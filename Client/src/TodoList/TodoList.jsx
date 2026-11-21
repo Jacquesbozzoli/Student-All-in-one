@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import './TodoList.css';
-import {getTodos, addTask} from './TodoAPI';
+import {getTodos, addTask, addSection} from './TodoAPI';
 
 
 function TodoList() {
@@ -29,41 +29,52 @@ function TodoList() {
 
 
     function handleAddSection() {
-        if (!sectionTitle.trim()) return;
-        const section = {
-            sectionTitle: sectionTitle,
-            tasks: []
-        };
-        setSections(s => [...s, section]);
-        setSectionTitle("");
+        if (!sectionTitle.trim()) {
+            return;  
+        } 
+        addSection(sectionTitle)
+        .then(savedSection => {
+            if (savedSection) {
+                setSections(s => [...s, savedSection]);
+                setSectionTitle("");
+            }
+        })
     }
+
 
     function handleRemoveSection(index) {
         setSections(s => s.filter((_, i) => i !== index));
     }
 
+
     function handleAddTask(section_index) {
-        
-        if (!taskText.trim()) {
-            return;  
-        } 
-
-        addTask(sections[section_index].id, taskText, Number(taskPriority))
-        .then(savedTask => {
-            if (savedTask) {
-                
-                sections[section_index].tasks.push(savedTask);
-        
-                sections[section_index].tasks.sort((a, b) => b.taskPriority - a.taskPriority);  
-
-                setSections(s => [...s]);
-                setTaskText("");
-                setTaskPriority(1);
-                setActiveSectionForm(null);     
-            }    
-        })
-   
+    if (!taskText.trim()) {
+        return;  
     }
+
+    addTask(sections[section_index].id, taskText, Number(taskPriority))
+    .then(savedTask => {
+        if (savedTask) {
+            setSections(prevSections => prevSections.map((section, index) => {
+
+                if (index !== section_index) {
+                    return section;
+                }
+            
+                const updatedTasks = [...section.tasks, savedTask]
+                updatedTasks.sort( (a, b) => b.taskPriority - a.taskPriority );
+
+                return { ...section, tasks: updatedTasks };
+            })
+            );
+
+            setTaskText("");
+            setTaskPriority(1);
+            setActiveSectionForm(null);     
+        }    
+    })
+}
+
 
     function handleRemoveTask(section_index, task_index) {
         sections[section_index].tasks = sections[section_index].tasks.filter(
@@ -72,11 +83,13 @@ function TodoList() {
         setSections(s => [...s]);
     }
 
+
     function startEditing(section_index, task, index) {
         setEditIndex({ section_index, index });
         setEditTask(task.taskText);
         setEditPriority(task.taskPriority);
     }
+
 
     function saveEdit() {
         const targetTask = sections[editIndex.section_index].tasks[editIndex.index];
@@ -87,21 +100,26 @@ function TodoList() {
         setEditIndex({});
     }
 
+
     function handleEditTaskChange(event) {
         setEditTask(event.target.value);
     }
+
 
     function handleEditPriorityChange(event) {
         setEditPriority(event.target.value);
     }
 
+
     function handleTaskTextChange(event) {
         setTaskText(event.target.value);
     }
 
+
     function handleTaskPriorityChange(event) {
         setTaskPriority(event.target.value);
     }
+
 
     function handleSectionTitleChange(event) {
         setSectionTitle(event.target.value);
@@ -116,7 +134,7 @@ function TodoList() {
             {/* 1. Lista delle sezioni (Sviluppo orizzontale) */}
             <div className="sections-container">
                 {sections.map((section, section_index) => (
-                    <div key={section_index} className="todo-section">
+                    <div key={section.id} className="todo-section">
                         
                         {/* Intestazione della sezione */}
                         <div className="section-header">
@@ -129,7 +147,7 @@ function TodoList() {
                         {/* 2. Lista dei task della sezione */}
                         <div className="task-list">
                             {section.tasks.map((task, index) => (
-                                <div key={index} className="task-card">
+                                <div key={task.id} className="task-card">
                                     
                                     {editIndex.section_index === section_index && editIndex.index === index ? (
                                         
@@ -190,7 +208,7 @@ function TodoList() {
                                 className="add-task-trigger" 
                                 onClick={() => setActiveSectionForm(section_index)}
                             >
-                                + Add task
+                                Add task
                             </button>
                         )}
 

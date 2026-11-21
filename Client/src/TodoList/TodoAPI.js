@@ -51,4 +51,33 @@ function addTask(sectionId, taskText, taskPriority) {
     )
 }
 
-export {getTodos, addTask}
+function addSection(sectionTitle) {
+    
+    const new_section = {
+        sectionTitle: sectionTitle,
+    }
+
+    return (
+        fetch("http://localhost:5000/api/todos/addsection", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(new_section)
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Errore nella risposta del server");
+            }
+            return response.json();
+        })
+        .then(savedSection => {
+            return savedSection
+        })
+        .catch(error => {
+            console.error('Failed to add the new section', error);
+        })
+    )
+}
+
+export {getTodos, addTask, addSection}
