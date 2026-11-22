@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import './TodoList.css';
-import {getTodos, addTask, addSection, removeSection, removeTask} from './TodoAPI';
+import {getTodos, addTask, addSection, removeSection, removeTask, editTask as editTaskAPI} from './TodoAPI';
 
 
 function TodoList() {
@@ -9,10 +9,10 @@ function TodoList() {
     const [sectionTitle, setSectionTitle] = useState("");
     const [taskText, setTaskText] = useState("");
     const [taskPriority, setTaskPriority] = useState(1);
-    const [editIndex, setEditIndex] = useState({}); 
+    const [editingTaskId, setEditingTaskId] = useState(null);
     const [editTask, setEditTask] = useState("");
     const [editPriority, setEditPriority] = useState(1);
-    const [activeSectionForm, setActiveSectionForm] = useState(null);
+    const [activeSectionId, setActiveSectionId] = useState(null);
 
 
 
@@ -28,6 +28,7 @@ function TodoList() {
     }, [])
 
 
+
     function handleAddSection() {
         if (!sectionTitle.trim()) {
             return;  
@@ -41,45 +42,39 @@ function TodoList() {
         })
     }
 
-
     function handleRemoveSection(sectionId) {
         removeSection(sectionId)
         .then(ok => {
             if (ok) {
-                setSections(s => s.filter(s => s.id !== sectionId));
+                setSections(s1 => s1.filter(s2 => s2.id !== sectionId));
             }
         });
     }
 
 
-    function handleAddTask(section_index) {
-    if (!taskText.trim()) {
-        return;  
+    function handleAddTask(sectionId) {
+        if (!taskText.trim()) {
+            return;
+        }
+
+        addTask(sectionId, taskText, Number(taskPriority))
+        .then(savedTask => {
+            if (savedTask) {
+                setSections(prevSections => prevSections.map(section => {
+                    if (section.id !== sectionId) {
+                        return section;
+                    }
+                    const updatedTasks = [...section.tasks, savedTask];
+                    updatedTasks.sort((a, b) => b.taskPriority - a.taskPriority);
+                    return { ...section, tasks: updatedTasks };
+                }));
+
+                setTaskText("");
+                setTaskPriority(1);
+                setActiveSectionId(null);
+            }
+        });
     }
-
-    addTask(sections[section_index].id, taskText, Number(taskPriority))
-    .then(savedTask => {
-        if (savedTask) {
-            setSections(prevSections => prevSections.map((section, index) => {
-
-                if (index !== section_index) {
-                    return section;
-                }
-            
-                const updatedTasks = [...section.tasks, savedTask]
-                updatedTasks.sort( (a, b) => b.taskPriority - a.taskPriority );
-
-                return { ...section, tasks: updatedTasks };
-            })
-            );
-
-            setTaskText("");
-            setTaskPriority(1);
-            setActiveSectionForm(null);     
-        }    
-    })
-}
-
 
     function handleRemoveTask(sectionId, taskId) {
         removeTask(taskId)
@@ -98,21 +93,44 @@ function TodoList() {
             });
     }
 
-
-    function startEditing(section_index, task, index) {
-        setEditIndex({ section_index, index });
+    function startEditing(task) {
+        setEditingTaskId(task.id);
         setEditTask(task.taskText);
         setEditPriority(task.taskPriority);
     }
 
+    function saveEdit(taskId) {
 
-    function saveEdit() {
-        const targetTask = sections[editIndex.section_index].tasks[editIndex.index];
-        targetTask.taskText = editTask;
-        targetTask.taskPriority = Number(editPriority);
 
-        setSections(s => [...s]);
-        setEditIndex({});
+        if (!editTask.trim()) {
+            return;  
+        }
+
+        editTaskAPI(taskId, editTask, Number(editPriority))
+        .then(savedTask => {
+            if (savedTask) {
+                setSections(prevSections => prevSections.map(section => {
+
+                    if (section.id !== savedTask.sectionId) {
+                        return section;
+                    }
+                    
+                    const updatedTasks = section.tasks
+                    .map(t => {
+                        if (t.id === savedTask.id) {
+                            return savedTask
+                        }
+                        return t
+                    })
+                    .sort( (a, b) => b.taskPriority - a.taskPriority );
+
+                    return { ...section, tasks: updatedTasks };
+                })
+                );
+
+                setEditingTaskId(null);    
+            }    
+        })        
     }
 
 
@@ -148,7 +166,7 @@ function TodoList() {
 
             {/* 1. Lista delle sezioni (Sviluppo orizzontale) */}
             <div className="sections-container">
-                {sections.map((section, section_index) => (
+                {sections.map(section => (
                     <div key={section.id} className="todo-section">
                         
                         {/* Intestazione della sezione */}
@@ -161,10 +179,10 @@ function TodoList() {
 
                         {/* 2. Lista dei task della sezione */}
                         <div className="task-list">
-                            {section.tasks.map((task, index) => (
+                            {section.tasks.map(task => (
                                 <div key={task.id} className="task-card">
                                     
-                                    {editIndex.section_index === section_index && editIndex.index === index ? (
+                                    {editingTaskId === task.id ? (
                                         
                                         /* Modalità Modifica: Testo + Priorità */
                                         <div className="task-edit">
@@ -178,17 +196,19 @@ function TodoList() {
                                                 <option value={2}>Priorità: Media</option>
                                                 <option value={3}>Priorità: Alta</option>
                                             </select>
-                                            <button onClick={saveEdit}>Salva</button>
-                                            <button onClick={() => setEditIndex({})}>Annulla</button>
+                                            <button onClick={() => saveEdit(task.id)}>Salva</button>
+                                            <button onClick={() => setEditingTaskId(null)}>Annulla</button>
                                         </div>
 
                                     ) : (
 
                                         /* Modalità Lettura: Pallino + Testo + Modifica/Elimina */
                                         <div className="task-view">
-                                            <span className={`priority-dot priority-${task.taskPriority}`}
-                                                onClick={() => handleRemoveTask(section.id, task.id)}></span>
-                                            <span onClick={() => startEditing(section_index, task, index)}>{task.taskText}</span>
+                                            <span
+                                                className={`priority-dot priority-${task.taskPriority}`}
+                                                onClick={() => handleRemoveTask(section.id, task.id)}
+                                            ></span>
+                                            <span onClick={() => startEditing(task)}>{task.taskText}</span>
                                         </div>
 
                                     )}
@@ -198,7 +218,7 @@ function TodoList() {
                         </div>
 
                         {/* 3. Form "Add task" a scomparsa */}
-                        {activeSectionForm === section_index ? (
+                        {activeSectionId === section.id ? (
                             <div className="add-task-form">
                                 <input 
                                     type="text" 
@@ -211,17 +231,17 @@ function TodoList() {
                                     <option value={2}>Priorità: Media</option>
                                     <option value={3}>Priorità: Alta</option>
                                 </select>
-                                <button onClick={() => handleAddTask(section_index)}>
+                                <button onClick={() => handleAddTask(section.id)}>
                                     Conferma
                                 </button>
-                                <button onClick={() => setActiveSectionForm(null)}>
+                                <button onClick={() => setActiveSectionId(null)}>
                                     Annulla
                                 </button>
                             </div>
                         ) : (
                             <button 
                                 className="add-task-trigger" 
-                                onClick={() => setActiveSectionForm(section_index)}
+                                onClick={() => setActiveSectionId(section.id)}
                             >
                                 Add task
                             </button>

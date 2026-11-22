@@ -99,6 +99,22 @@ def remove_task(task_id):
 
 
 
+@app.route("/api/todos/edittask/<int:task_id>", methods=['PUT'])
+def edit_task(task_id):
+    data = request.get_json()
+
+    task = db.session.get(Task, task_id)
+    if not task:
+        return jsonify({"error": "Task not found"}), 404
+    
+    task.task_text = data["taskText"]
+    task.task_priority = int(data["taskPriority"])
+    db.session.commit()
+
+    return jsonify(task.to_dict()), 200
+
+
+
 
 
 

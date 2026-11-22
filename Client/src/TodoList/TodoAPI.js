@@ -81,10 +81,10 @@ function addSection(sectionTitle) {
 }
 
 
-function removeSection(section_id) {
+function removeSection(sectionId) {
 
     return (
-        fetch(`http://localhost:5000/api/todos/deletesection/${section_id}`, { method: 'DELETE' })
+        fetch(`http://localhost:5000/api/todos/deletesection/${sectionId}`, { method: 'DELETE' })
         .then(response => {
             if (!response.ok) {
                 throw new Error("Errore nella risposta del server");
@@ -99,10 +99,10 @@ function removeSection(section_id) {
     
 }
 
-function removeTask(task_id) {
+function removeTask(taskId) {
 
     return (
-        fetch(`http://localhost:5000/api/todos/deletetask/${task_id}`, { method: 'DELETE' })
+        fetch(`http://localhost:5000/api/todos/deletetask/${taskId}`, { method: 'DELETE' })
         .then(response => {
             if (!response.ok) {
                 throw new Error("Errore nella risposta del server");
@@ -117,7 +117,36 @@ function removeTask(task_id) {
     
 }
 
+function editTask(taskId, taskText, taskPriority) {
+    
+    const new_task = {
+        taskText: taskText,
+        taskPriority: taskPriority 
+    }
+    
+    return (
+        fetch(`http://localhost:5000/api/todos/edittask/${taskId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(new_task)
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Errore nella risposta del server");
+            }
+            return response.json();
+        })
+        .then(savedTask => {
+            return savedTask 
+        })
+        .catch(error => {
+            console.error('Failed to edit the task', error);
+        })
+    )
+}
 
 
 
-export { getTodos, addTask, addSection, removeSection, removeTask }
+export { getTodos, addTask, addSection, removeSection, removeTask, editTask }
