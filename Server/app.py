@@ -46,7 +46,7 @@ def add_todo():
     section_id = data["sectionId"]
     section = db.session.get(Section, section_id)
     if not section:
-        return jsonify({"error": "Sezione non trovata"}), 404
+        return jsonify({"error": "Section not found"}), 404
 
     new_task = Task(
         task_text=data["taskText"],
@@ -74,6 +74,29 @@ def add_section():
     db.session.commit()
 
     return jsonify(new_section.to_dict()), 201
+
+
+
+@app.route("/api/todos/deletesection/<int:section_id>", methods=['DELETE'])
+def remove_section(section_id):
+    section = db.session.get(Section, section_id)
+    if not section:
+        return jsonify({"error": "Section not found"}), 404
+    db.session.delete(section)
+    db.session.commit()
+    return "", 204 # No content
+
+
+
+@app.route("/api/todos/deletetask/<int:task_id>", methods=['DELETE'])
+def remove_task(task_id):
+    task = db.session.get(Task, task_id)
+    if not task:
+        return jsonify({"error": "Task not found"}), 404
+    db.session.delete(task)
+    db.session.commit()
+    return "", 204
+
 
 
 

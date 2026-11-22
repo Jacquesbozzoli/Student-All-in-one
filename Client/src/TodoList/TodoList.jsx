@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import './TodoList.css';
-import {getTodos, addTask, addSection} from './TodoAPI';
+import {getTodos, addTask, addSection, removeSection, removeTask} from './TodoAPI';
 
 
 function TodoList() {
@@ -42,8 +42,13 @@ function TodoList() {
     }
 
 
-    function handleRemoveSection(index) {
-        setSections(s => s.filter((_, i) => i !== index));
+    function handleRemoveSection(sectionId) {
+        removeSection(sectionId)
+        .then(ok => {
+            if (ok) {
+                setSections(s => s.filter(s => s.id !== sectionId));
+            }
+        });
     }
 
 
@@ -76,11 +81,21 @@ function TodoList() {
 }
 
 
-    function handleRemoveTask(section_index, task_index) {
-        sections[section_index].tasks = sections[section_index].tasks.filter(
-            (_, i) => i !== task_index
-        );
-        setSections(s => [...s]);
+    function handleRemoveTask(sectionId, taskId) {
+        removeTask(taskId)
+            .then(response => {
+                if (response) {
+                    setSections(prevSections =>
+                        prevSections.map(section => {
+                            if (section.id !== sectionId) {
+                                return section;
+                            }
+                            const updatedTasks = section.tasks.filter(t => t.id !== taskId);
+                            return { ...section, tasks: updatedTasks };
+                        })
+                    );
+                }
+            });
     }
 
 
@@ -139,7 +154,7 @@ function TodoList() {
                         {/* Intestazione della sezione */}
                         <div className="section-header">
                             <h3>{section.sectionTitle}</h3>
-                            <button onClick={() => handleRemoveSection(section_index)}>
+                            <button onClick={() => handleRemoveSection(section.id)}>
                                 Delete Section
                             </button>
                         </div>
@@ -172,7 +187,7 @@ function TodoList() {
                                         /* Modalità Lettura: Pallino + Testo + Modifica/Elimina */
                                         <div className="task-view">
                                             <span className={`priority-dot priority-${task.taskPriority}`}
-                                                onClick={() => handleRemoveTask(section_index, index)}></span>
+                                                onClick={() => handleRemoveTask(section.id, task.id)}></span>
                                             <span onClick={() => startEditing(section_index, task, index)}>{task.taskText}</span>
                                         </div>
 

@@ -80,4 +80,44 @@ function addSection(sectionTitle) {
     )
 }
 
-export {getTodos, addTask, addSection}
+
+function removeSection(section_id) {
+
+    return (
+        fetch(`http://localhost:5000/api/todos/deletesection/${section_id}`, { method: 'DELETE' })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Errore nella risposta del server");
+            }
+            return true
+        })
+        .catch(error => {
+            console.error('Failed to remove the section', error);
+            return false
+        })
+    )
+    
+}
+
+function removeTask(task_id) {
+
+    return (
+        fetch(`http://localhost:5000/api/todos/deletetask/${task_id}`, { method: 'DELETE' })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Errore nella risposta del server");
+            }
+            return true
+        })
+        .catch(error => {
+            console.error('Failed to remove the task', error);
+            return false
+        })
+    )
+    
+}
+
+
+
+
+export { getTodos, addTask, addSection, removeSection, removeTask }
