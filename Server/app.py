@@ -5,6 +5,7 @@ from flask_cors import CORS
 from flask_migrate import Migrate
 from models import db
 from routes.todos import todos_bp
+from routes.exams import exams_bp
 
 load_dotenv()
 
@@ -26,6 +27,7 @@ migrate = Migrate(app, db)
 
 
 app.register_blueprint(todos_bp)
+app.register_blueprint(exams_bp)
 
 
 

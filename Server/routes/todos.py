@@ -6,10 +6,7 @@ todos_bp = Blueprint("todos", __name__, url_prefix="/api/todos")
 
 @todos_bp.route("/gettodos", methods=["GET"])
 def get_todos():
-    query = (
-        db.select(Section)
-        .order_by(Section.id)
-    )
+    query = db.select(Section).order_by(Section.id)
     sections = db.session.scalars(query).all()
     return jsonify([s.to_dict() for s in sections]), 200
 
@@ -78,4 +75,8 @@ def edit_task(task_id):
     if not task:
         return jsonify({"error": "Task not found"}), 404
 
-    task.task_text
+    task.task_text = data["taskText"]
+    task.task_priority = int(data["taskPriority"])
+    db.session.commit()
+
+    return jsonify(task.to_dict()), 200
