@@ -1,4 +1,4 @@
-import ExamCalendar from "./calendar/calendar";
+import ExamCalendar from "./calendar/Calendar";
 import TodoList from "./TodoList/TodoList";
 
 function App() {
@@ -6,7 +6,6 @@ function App() {
     return (
         <>
             <ExamCalendar />
-            <TodoList />
         </>
     );
 }

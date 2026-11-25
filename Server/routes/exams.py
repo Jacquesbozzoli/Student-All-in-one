@@ -1,6 +1,7 @@
 from datetime import date
 from flask import Blueprint, jsonify, request
 from models import db, Exam, ExamSession
+from SessionOptimizerAlgoritm import optimize_sessions
 
 exams_bp = Blueprint("exams", __name__, url_prefix="/api/exams")
 
@@ -116,3 +117,26 @@ def delete_session(session_id):
     db.session.delete(session)
     db.session.commit()
     return "", 204
+
+
+
+@exams_bp.route("/optimize", methods=["POST"])
+def optimize_exams():
+    data = request.get_json()
+
+    finish_early = float(data["finish_early"])
+    max_distance = float(data["max_distance"])
+    hard_exams_priority = float(data["hard_exams_priority"])
+
+    query = db.select(Exam).order_by(Exam.id)
+    exams = db.session.scalars(query).all()
+    exams_data = [e.to_dict() for e in exams]
+
+    options = optimize_sessions(
+        exams_data,
+        finish_early,
+        max_distance,
+        hard_exams_priority,
+    )
+
+    return jsonify({"options": options}), 200

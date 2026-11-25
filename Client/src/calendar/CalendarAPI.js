@@ -148,6 +148,35 @@ function removeSession(sessionId) {
         });
 }
 
+function optimizeSessions(finishEarly, maxDistance, hardExamsPriority) {
+    const payload = {
+        finish_early: Number(finishEarly),
+        max_distance: Number(maxDistance),
+        hard_exams_priority: Number(hardExamsPriority),
+    };
+
+    return fetch(`${API_BASE}/optimize`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Errore nel calcolo delle combinazioni");
+            }
+            return response.json();
+        })
+        .then(data => {
+            return data.options;
+        })
+        .catch(error => {
+            console.error("Failed to optimize sessions:", error);
+            return null;
+        });
+}
+
 export {
     getExams,
     addExam,
@@ -156,4 +185,5 @@ export {
     addSession,
     editSession,
     removeSession,
+    optimizeSessions,
 };

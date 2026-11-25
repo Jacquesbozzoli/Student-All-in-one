@@ -1,0 +1,461 @@
+import { useState, useEffect } from 'react';
+import {
+    getExams,
+    addExam,
+    editExam,
+    removeExam,
+    addSession,
+    editSession,
+    removeSession,
+} from './CalendarAPI';
+
+
+function getDaysLeft(dateStr) {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const examDate = new Date(year, month - 1, day);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.round((examDate - today) / (1000 * 60 * 60 * 24));
+}
+
+function formatCountdown(days) {
+    if (days === 0) {
+        return "Oggi";
+    }
+    if (days === 1) {
+        return "Domani";
+    }
+    return `-${days} gg`;
+}
+
+function getCountdownBadgeClass(days) {
+    if (days <= 7) {
+        return "countdown-badge urgent";
+    }
+    return "countdown-badge";
+}
+
+
+function Sidebar() {
+
+    const [exams, setExams] = useState([]);
+
+    const [showAddExam, setShowAddExam] = useState(false);
+    const [examName, setExamName] = useState("");
+    const [examCfu, setExamCfu] = useState(6);
+    const [examColor, setExamColor] = useState("#3b82f6");
+
+    const [editingExamId, setEditingExamId] = useState(null);
+    const [editExamName, setEditExamName] = useState("");
+    const [editExamCfu, setEditExamCfu] = useState(6);
+    const [editExamColor, setEditExamColor] = useState("#3b82f6");
+
+    const [activeExamId, setActiveExamId] = useState(null);
+    const [sessionDate, setSessionDate] = useState("");
+    const [sessionType, setSessionType] = useState("Scritto");
+
+    const [editingSessionId, setEditingSessionId] = useState(null);
+    const [editSessionDate, setEditSessionDate] = useState("");
+    const [editSessionType, setEditSessionType] = useState("Scritto");
+
+
+    useEffect(() => {
+        getExams()
+        .then(data => {
+            if (data) {
+                setExams(data);
+            }
+        });
+    }, []);
+
+
+    // --- HANDLER ESAMI ---
+
+    function handleAddExam() {
+        if (!examName.trim()) {
+            return;
+        }
+
+        addExam(examName.trim(), Number(examCfu), examColor)
+        .then(savedExam => {
+            if (savedExam) {
+                setExams(prevExams => [...prevExams, savedExam]);
+                setExamName("");
+                setExamCfu(6);
+                setExamColor("#3b82f6");
+                setShowAddExam(false);
+            }
+        });
+    }
+
+    function handleRemoveExam(examId) {
+        removeExam(examId)
+        .then(ok => {
+            if (ok) {
+                setExams(prevExams => prevExams.filter(e => e.id !== examId));
+            }
+        });
+    }
+
+    function startEditingExam(exam) {
+        setEditingExamId(exam.id);
+        setEditExamName(exam.name);
+        setEditExamCfu(exam.cfu);
+        setEditExamColor(exam.color);
+    }
+
+    function saveEditExam(examId) {
+        if (!editExamName.trim()) {
+            return;
+        }
+
+        editExam(examId, editExamName.trim(), Number(editExamCfu), editExamColor)
+        .then(savedExam => {
+            if (savedExam) {
+                setExams(prevExams => prevExams.map(exam => {
+                    if (exam.id === savedExam.id) {
+                        return savedExam;
+                    }
+                    return exam;
+                }));
+                setEditingExamId(null);
+            }
+        });
+    }
+
+
+    // --- HANDLER APPELLI ---
+
+    function handleAddSession(examId) {
+        if (!sessionDate) {
+            return;
+        }
+
+        addSession(examId, sessionDate, sessionType)
+        .then(savedSession => {
+            if (savedSession) {
+                setExams(prevExams => prevExams.map(exam => {
+                    if (exam.id !== examId) {
+                        return exam;
+                    }
+                    const updatedSessions = [...exam.sessions, savedSession];
+                    updatedSessions.sort((a, b) => a.examDate.localeCompare(b.examDate));
+                    return { ...exam, sessions: updatedSessions };
+                }));
+
+                setSessionDate("");
+                setSessionType("Scritto");
+                setActiveExamId(null);
+            }
+        });
+    }
+
+    function handleRemoveSession(examId, sessionId) {
+        removeSession(sessionId)
+        .then(ok => {
+            if (ok) {
+                setExams(prevExams => prevExams.map(exam => {
+                    if (exam.id !== examId) {
+                        return exam;
+                    }
+                    const updatedSessions = exam.sessions.filter(s => s.id !== sessionId);
+                    return { ...exam, sessions: updatedSessions };
+                }));
+            }
+        });
+    }
+
+    function startEditingSession(session) {
+        setEditingSessionId(session.id);
+        setEditSessionDate(session.examDate);
+        setEditSessionType(session.sessionType);
+    }
+
+    function saveEditSession(sessionId) {
+        if (!editSessionDate) {
+            return;
+        }
+
+        editSession(sessionId, editSessionDate, editSessionType)
+        .then(savedSession => {
+            if (savedSession) {
+                setExams(prevExams => prevExams.map(exam => {
+                    if (exam.id !== savedSession.examId) {
+                        return exam;
+                    }
+                    const updatedSessions = exam.sessions
+                        .map(s => {
+                            if (s.id === savedSession.id) {
+                                return savedSession;
+                            }
+                            return s;
+                        })
+                        .sort((a, b) => a.examDate.localeCompare(b.examDate));
+
+                    return { ...exam, sessions: updatedSessions };
+                }));
+
+                setEditingSessionId(null);
+            }
+        });
+    }
+
+
+    // Prossimi 3 appelli per il countdown
+    const upcomingSessions = exams
+        .flatMap(exam =>
+            exam.sessions.map(session => ({
+                id: session.id,
+                examName: exam.name,
+                examColor: exam.color,
+                examDate: session.examDate,
+                sessionType: session.sessionType,
+                daysLeft: getDaysLeft(session.examDate),
+            }))
+        )
+        .filter(item => item.daysLeft >= 0)
+        .sort((a, b) => a.examDate.localeCompare(b.examDate))
+        .slice(0, 3);
+
+
+    return (
+        <aside className="calendar-sidebar">
+
+            {/* 1. Countdown agli esami più vicini */}
+            <div className="sidebar-block countdown-section">
+                <h2 className="sidebar-title">Prossimi appelli</h2>
+
+                {upcomingSessions.length === 0 && (
+                    <p className="sidebar-empty">Nessun appello imminente</p>
+                )}
+
+                <div className="countdown-list">
+                    {upcomingSessions.map(item => (
+                        <div key={item.id} className="countdown-card">
+                            <div className="countdown-info">
+                                <span
+                                    className="exam-color-dot"
+                                    style={{ backgroundColor: item.examColor }}
+                                ></span>
+                                <div className="countdown-text">
+                                    <span className="countdown-exam-name">{item.examName}</span>
+                                    <span className="countdown-meta">
+                                        {item.sessionType} · {item.examDate}
+                                    </span>
+                                </div>
+                            </div>
+                            <span className={getCountdownBadgeClass(item.daysLeft)}>
+                                {formatCountdown(item.daysLeft)}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* 2. Lista esami e appelli */}
+            <div className="sidebar-block exams-section">
+                <div className="sidebar-header-row">
+                    <h2 className="sidebar-title">Esami e appelli</h2>
+                    <button className="btn-add-exam" onClick={() => setShowAddExam(true)}>
+                        + Aggiungi esame
+                    </button>
+                </div>
+
+                {showAddExam && (
+                    <div className="sidebar-form">
+                        <input
+                            type="text"
+                            placeholder="Nome esame..."
+                            value={examName}
+                            onChange={e => setExamName(e.target.value)}
+                        />
+                        <div className="sidebar-form-row">
+                            <label className="sidebar-field">
+                                <span>CFU</span>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max="30"
+                                    value={examCfu}
+                                    onChange={e => setExamCfu(e.target.value)}
+                                />
+                            </label>
+                            <label className="sidebar-field color-field">
+                                <span>Colore</span>
+                                <input
+                                    type="color"
+                                    value={examColor}
+                                    onChange={e => setExamColor(e.target.value)}
+                                />
+                            </label>
+                        </div>
+                        <div className="sidebar-form-actions">
+                            <button className="btn-primary" onClick={handleAddExam}>
+                                Salva
+                            </button>
+                            <button className="btn-secondary" onClick={() => setShowAddExam(false)}>
+                                Annulla
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {exams.length === 0 && (
+                    <p className="sidebar-empty">Nessun esame inserito</p>
+                )}
+
+                <div className="exam-list">
+                    {exams.map(exam => (
+                        <div
+                            key={exam.id}
+                            className="exam-card"
+                            style={{ borderLeftColor: exam.color }}
+                        >
+                            {/* Intestazione esame (Modifica / Lettura) */}
+                            {editingExamId === exam.id ? (
+                                <div className="sidebar-form compact">
+                                    <input
+                                        type="text"
+                                        value={editExamName}
+                                        onChange={e => setEditExamName(e.target.value)}
+                                    />
+                                    <div className="sidebar-form-row">
+                                        <label className="sidebar-field">
+                                            <span>CFU</span>
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                max="30"
+                                                value={editExamCfu}
+                                                onChange={e => setEditExamCfu(e.target.value)}
+                                            />
+                                        </label>
+                                        <label className="sidebar-field color-field">
+                                            <span>Colore</span>
+                                            <input
+                                                type="color"
+                                                value={editExamColor}
+                                                onChange={e => setEditExamColor(e.target.value)}
+                                            />
+                                        </label>
+                                    </div>
+                                    <div className="sidebar-form-actions">
+                                        <button className="btn-primary" onClick={() => saveEditExam(exam.id)}>
+                                            Salva
+                                        </button>
+                                        <button className="btn-secondary" onClick={() => setEditingExamId(null)}>
+                                            Annulla
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="exam-card-header">
+                                    <div className="exam-card-title-group">
+                                        <h3 className="exam-card-name">{exam.name}</h3>
+                                        <span className="exam-cfu-badge">{exam.cfu} CFU</span>
+                                    </div>
+                                    <div className="item-actions">
+                                        <button onClick={() => startEditingExam(exam)}>Modifica</button>
+                                        <button className="danger" onClick={() => handleRemoveExam(exam.id)}>
+                                            Elimina
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Lista degli appelli dell'esame */}
+                            <div className="session-list">
+                                {exam.sessions.map(session => (
+                                    <div key={session.id}>
+                                        {editingSessionId === session.id ? (
+                                            <div className="sidebar-form compact">
+                                                <input
+                                                    type="date"
+                                                    value={editSessionDate}
+                                                    onChange={e => setEditSessionDate(e.target.value)}
+                                                />
+                                                <select
+                                                    value={editSessionType}
+                                                    onChange={e => setEditSessionType(e.target.value)}
+                                                >
+                                                    <option value="Scritto">Scritto</option>
+                                                    <option value="Orale">Orale</option>
+                                                    <option value="Scritto + Orale">Scritto + Orale</option>
+                                                    <option value="Parziale">Parziale</option>
+                                                </select>
+                                                <div className="sidebar-form-actions">
+                                                    <button className="btn-primary" onClick={() => saveEditSession(session.id)}>
+                                                        Salva
+                                                    </button>
+                                                    <button className="btn-secondary" onClick={() => setEditingSessionId(null)}>
+                                                        Annulla
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="session-row">
+                                                <div className="session-info">
+                                                    <span className="session-date">{session.examDate}</span>
+                                                    <span className="session-type">{session.sessionType}</span>
+                                                </div>
+                                                <div className="item-actions">
+                                                    <button onClick={() => startEditingSession(session)}>
+                                                        Modifica
+                                                    </button>
+                                                    <button
+                                                        className="danger"
+                                                        onClick={() => handleRemoveSession(exam.id, session.id)}
+                                                    >
+                                                        Elimina
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Form "Aggiungi appello" a comparsa */}
+                            {activeExamId === exam.id ? (
+                                <div className="sidebar-form compact">
+                                    <input
+                                        type="date"
+                                        value={sessionDate}
+                                        onChange={e => setSessionDate(e.target.value)}
+                                    />
+                                    <select
+                                        value={sessionType}
+                                        onChange={e => setSessionType(e.target.value)}
+                                    >
+                                        <option value="Scritto">Scritto</option>
+                                        <option value="Orale">Orale</option>
+                                        <option value="Scritto + Orale">Scritto + Orale</option>
+                                        <option value="Parziale">Parziale</option>
+                                    </select>
+                                    <div className="sidebar-form-actions">
+                                        <button className="btn-primary" onClick={() => handleAddSession(exam.id)}>
+                                            Conferma
+                                        </button>
+                                        <button className="btn-secondary" onClick={() => setActiveExamId(null)}>
+                                            Annulla
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <button
+                                    className="btn-add-session"
+                                    onClick={() => setActiveExamId(exam.id)}
+                                >
+                                    + Aggiungi appello
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+        </aside>
+    );
+}
+
+export default Sidebar;
