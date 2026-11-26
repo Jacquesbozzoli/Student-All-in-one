@@ -44,11 +44,6 @@ function ExamCalendar() {
 
     const calendarEvents = [...examEvents];
 
-    let selectedOptionNumber = null;
-    if (selectedOption) {
-        selectedOptionNumber = selectedOption.optionNumber;
-    }
-
 
     return (
         <div className="exam-calendar-layout">
@@ -56,7 +51,7 @@ function ExamCalendar() {
 
             <div className="exam-calendar-content">
                 <SessionOptimizerHeader
-                    selectedOptionNumber={selectedOptionNumber}
+                    selectedOption={selectedOption}
                     onSelectOption={handleSelectOption}
                 />
 

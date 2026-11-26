@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { optimizeSessions } from './CalendarAPI';
+import { useState, useEffect } from 'react';
+import {
+    optimizeSessions,
+    getSelectedOption,
+    saveSelectedOption,
+} from './CalendarAPI';
 
 
 function getSliderStyle(value) {
@@ -30,8 +34,15 @@ function formatDistanceLabel(option) {
     return `Media: ${option.avgDistance} gg`;
 }
 
+function getPlaceholderText(hasSavedOption) {
+    if (hasSavedOption) {
+        return "Combinazione salvata caricata sul calendario. Clicca su \"Calcola combinazioni\" per ricalcolare le 3 proposte.";
+    }
+    return "Imposta i pesi di ottimizzazione e clicca su \"Calcola combinazioni\" per visualizzare le 3 migliori proposte sul calendario.";
+}
 
-function SessionOptimizerHeader({ selectedOptionNumber, onSelectOption }) {
+
+function SessionOptimizerHeader({ selectedOption, onSelectOption }) {
 
     const [finishEarly, setFinishEarly] = useState(0.5);
     const [maxDistance, setMaxDistance] = useState(0.5);
@@ -42,27 +53,57 @@ function SessionOptimizerHeader({ selectedOptionNumber, onSelectOption }) {
     const [errorMessage, setErrorMessage] = useState("");
 
 
-    function handleCalculate() {
-    setIsLoading(true);
-    setErrorMessage("");
+    useEffect(() => {
+        getSelectedOption()
+        .then(savedOption => {
+            if (savedOption) {
+                setFinishEarly(savedOption.finishEarly);
+                setMaxDistance(savedOption.maxDistance);
+                setHardExamsPriority(savedOption.hardExamsPriority);
+                onSelectOption(savedOption);
+            }
+        });
+    }, []);
 
-    optimizeSessions(finishEarly, maxDistance, hardExamsPriority)
-        .then(options => {
+
+    function handleChooseOption(option) {
+        onSelectOption(option);
+        saveSelectedOption(
+            finishEarly,
+            maxDistance,
+            hardExamsPriority,
+            option.sessions
+        );
+    }
+
+
+    function handleCalculate() {
+        setIsLoading(true);
+        setErrorMessage("");
+
+        optimizeSessions(finishEarly, maxDistance, hardExamsPriority)
+        .then(calculatedOptions => {
             setIsLoading(false);
 
-            if (!options) {
+            if (!calculatedOptions) {
                 setErrorMessage("Errore nel calcolo delle combinazioni.");
                 return;
             }
 
-            setOptions(options);
+            setOptions(calculatedOptions);
 
-            if (options.length > 0) {
-                onSelectOption(options[0]);
+            if (calculatedOptions.length > 0) {
+                handleChooseOption(calculatedOptions[0]);
             } else {
                 setErrorMessage("Nessuna combinazione valida trovata.");
             }
         });
+    }
+
+
+    let selectedOptionNumber = null;
+    if (selectedOption && selectedOption.optionNumber) {
+        selectedOptionNumber = selectedOption.optionNumber;
     }
 
 
@@ -152,7 +193,7 @@ function SessionOptimizerHeader({ selectedOptionNumber, onSelectOption }) {
 
                 {options.length === 0 ? (
                     <div className="optimizer-placeholder">
-                        Imposta i pesi di ottimizzazione e clicca su &ldquo;Calcola combinazioni&rdquo; per visualizzare le 3 migliori proposte sul calendario.
+                        {getPlaceholderText(Boolean(selectedOption))}
                     </div>
                 ) : (
                     <div className="optimizer-options-grid">
@@ -161,7 +202,7 @@ function SessionOptimizerHeader({ selectedOptionNumber, onSelectOption }) {
                                 key={option.optionNumber}
                                 type="button"
                                 className={getOptionCardClass(selectedOptionNumber === option.optionNumber)}
-                                onClick={() => onSelectOption(option)}
+                                onClick={() => handleChooseOption(option)}
                             >
                                 <div className="option-card-top">
                                     <span className="option-title">Opzione {option.optionNumber}</span>

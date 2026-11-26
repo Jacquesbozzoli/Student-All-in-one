@@ -177,6 +177,53 @@ function optimizeSessions(finishEarly, maxDistance, hardExamsPriority) {
         });
 }
 
+function getSelectedOption() {
+    return fetch(`${API_BASE}/selected-option`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Errore nel caricamento dell'opzione salvata");
+            }
+            return response.json();
+        })
+        .then(savedOption => {
+            return savedOption;
+        })
+        .catch(error => {
+            console.error("Failed to load selected option:", error);
+            return null;
+        });
+}
+
+function saveSelectedOption(finishEarly, maxDistance, hardExamsPriority, sessions) {
+    const payload = {
+        finishEarly: Number(finishEarly),
+        maxDistance: Number(maxDistance),
+        hardExamsPriority: Number(hardExamsPriority),
+        sessions,
+    };
+
+    return fetch(`${API_BASE}/selected-option`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Errore nel salvataggio dell'opzione scelta");
+            }
+            return response.json();
+        })
+        .then(savedOption => {
+            return savedOption;
+        })
+        .catch(error => {
+            console.error("Failed to save selected option:", error);
+            return null;
+        });
+}
+
 export {
     getExams,
     addExam,
@@ -186,4 +233,6 @@ export {
     editSession,
     removeSession,
     optimizeSessions,
+    getSelectedOption,
+    saveSelectedOption,
 };

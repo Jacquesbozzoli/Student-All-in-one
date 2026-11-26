@@ -1,6 +1,6 @@
 from datetime import date
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import Date, ForeignKey, String
+from sqlalchemy import Date, ForeignKey, JSON, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 db = SQLAlchemy()
@@ -83,4 +83,24 @@ class ExamSession(db.Model):
             "examDate": self.exam_date.isoformat(),
             "sessionType": self.session_type,
             "examId": self.exam_id
+        }
+
+
+
+class Option(db.Model):
+    __tablename__ = "option"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    finish_early: Mapped[float] = mapped_column(default=0.5)
+    max_distance: Mapped[float] = mapped_column(default=0.5)
+    hard_exams_priority: Mapped[float] = mapped_column(default=0.5)
+    sessions: Mapped[list[dict]] = mapped_column(JSON, default=list)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "finishEarly": self.finish_early,
+            "maxDistance": self.max_distance,
+            "hardExamsPriority": self.hard_exams_priority,
+            "sessions": self.sessions,
         }

@@ -1,6 +1,6 @@
 from datetime import date
 from flask import Blueprint, jsonify, request
-from models import db, Exam, ExamSession
+from models import db, Exam, ExamSession, Option
 from SessionOptimizerAlgoritm import optimize_sessions
 
 exams_bp = Blueprint("exams", __name__, url_prefix="/api/exams")
@@ -140,3 +140,37 @@ def optimize_exams():
     )
 
     return jsonify({"options": options}), 200
+
+
+
+@exams_bp.route("/selected-option", methods=["GET"])
+def get_selected_option():
+    option = db.session.scalar(db.select(Option))
+    if not option:
+        return jsonify(None), 200
+
+    return jsonify(option.to_dict()), 200
+
+
+
+@exams_bp.route("/selected-option", methods=["PUT"])
+def save_selected_option():
+    data = request.get_json()
+    option = db.session.scalar(db.select(Option))
+
+    if not option:
+        option = Option(
+            finish_early=float(data["finishEarly"]),
+            max_distance=float(data["maxDistance"]),
+            hard_exams_priority=float(data["hardExamsPriority"]),
+            sessions=data["sessions"],
+        )
+        db.session.add(option)
+    else:
+        option.finish_early = float(data["finishEarly"])
+        option.max_distance = float(data["maxDistance"])
+        option.hard_exams_priority = float(data["hardExamsPriority"])
+        option.sessions = data["sessions"]
+
+    db.session.commit()
+    return jsonify(option.to_dict()), 200
