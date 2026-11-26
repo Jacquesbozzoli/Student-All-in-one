@@ -43,22 +43,24 @@ function SessionOptimizerHeader({ selectedOptionNumber, onSelectOption }) {
 
 
     function handleCalculate() {
-        setIsLoading(true);
-        setErrorMessage("");
+    setIsLoading(true);
+    setErrorMessage("");
 
-        optimizeSessions(finishEarly, maxDistance, hardExamsPriority)
-        .then(savedOptions => {
+    optimizeSessions(finishEarly, maxDistance, hardExamsPriority)
+        .then(options => {
             setIsLoading(false);
 
-            if (!savedOptions) {
+            if (!options) {
                 setErrorMessage("Errore nel calcolo delle combinazioni.");
                 return;
             }
 
-            setOptions(savedOptions);
+            setOptions(options);
 
-            if (savedOptions.length > 0) {
-                onSelectOption(savedOptions[0]); // chiama la callback del padre
+            if (options.length > 0) {
+                onSelectOption(options[0]);
+            } else {
+                setErrorMessage("Nessuna combinazione valida trovata.");
             }
         });
     }

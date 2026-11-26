@@ -52,7 +52,7 @@ function ExamCalendar() {
 
     return (
         <div className="exam-calendar-layout">
-            <Sidebar />
+            <Sidebar selectedOption={selectedOption} />
 
             <div className="exam-calendar-content">
                 <SessionOptimizerHeader

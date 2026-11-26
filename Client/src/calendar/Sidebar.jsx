@@ -9,6 +9,8 @@ import {
     removeSession,
 } from './CalendarAPI';
 
+const SESSION_TYPES = ["Scritto", "Orale", "Tesina"];
+
 
 function getDaysLeft(dateStr) {
     const [year, month, day] = dateStr.split('-').map(Number);
@@ -36,7 +38,7 @@ function getCountdownBadgeClass(days) {
 }
 
 
-function Sidebar() {
+function Sidebar({ selectedOption }) {
 
     const [exams, setExams] = useState([]);
 
@@ -201,21 +203,22 @@ function Sidebar() {
     }
 
 
-    // Prossimi 3 appelli per il countdown
-    const upcomingSessions = exams
-        .flatMap(exam =>
-            exam.sessions.map(session => ({
+    // Prossimi 3 appelli dell'opzione selezionata nell'header
+    let upcomingSessions = [];
+    if (selectedOption) {
+        upcomingSessions = selectedOption.sessions
+            .map(session => ({
                 id: session.id,
-                examName: exam.name,
-                examColor: exam.color,
+                examName: session.examName,
+                examColor: session.color,
                 examDate: session.examDate,
                 sessionType: session.sessionType,
                 daysLeft: getDaysLeft(session.examDate),
             }))
-        )
-        .filter(item => item.daysLeft >= 0)
-        .sort((a, b) => a.examDate.localeCompare(b.examDate))
-        .slice(0, 3);
+            .filter(item => item.daysLeft >= 0)
+            .sort((a, b) => a.examDate.localeCompare(b.examDate))
+            .slice(0, 3);
+    }
 
 
     return (
@@ -225,7 +228,13 @@ function Sidebar() {
             <div className="sidebar-block countdown-section">
                 <h2 className="sidebar-title">Prossimi appelli</h2>
 
-                {upcomingSessions.length === 0 && (
+                {!selectedOption && (
+                    <p className="sidebar-empty">
+                        Calcola e seleziona una combinazione per vedere i prossimi appelli
+                    </p>
+                )}
+
+                {selectedOption && upcomingSessions.length === 0 && (
                     <p className="sidebar-empty">Nessun appello imminente</p>
                 )}
 
@@ -378,10 +387,9 @@ function Sidebar() {
                                                     value={editSessionType}
                                                     onChange={e => setEditSessionType(e.target.value)}
                                                 >
-                                                    <option value="Scritto">Scritto</option>
-                                                    <option value="Orale">Orale</option>
-                                                    <option value="Scritto + Orale">Scritto + Orale</option>
-                                                    <option value="Parziale">Parziale</option>
+                                                    {SESSION_TYPES.map(type => (
+                                                        <option key={type} value={type}>{type}</option>
+                                                    ))}
                                                 </select>
                                                 <div className="sidebar-form-actions">
                                                     <button className="btn-primary" onClick={() => saveEditSession(session.id)}>
@@ -427,10 +435,9 @@ function Sidebar() {
                                         value={sessionType}
                                         onChange={e => setSessionType(e.target.value)}
                                     >
-                                        <option value="Scritto">Scritto</option>
-                                        <option value="Orale">Orale</option>
-                                        <option value="Scritto + Orale">Scritto + Orale</option>
-                                        <option value="Parziale">Parziale</option>
+                                        {SESSION_TYPES.map(type => (
+                                            <option key={type} value={type}>{type}</option>
+                                        ))}
                                     </select>
                                     <div className="sidebar-form-actions">
                                         <button className="btn-primary" onClick={() => handleAddSession(exam.id)}>
