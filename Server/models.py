@@ -1,15 +1,57 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import Date, ForeignKey, JSON, String
+from sqlalchemy import Date, ForeignKey, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
+from werkzeug.security import check_password_hash, generate_password_hash
 
 db = SQLAlchemy()
+
+
+def utc_now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+
+class User(db.Model):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    google_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
+    google_access_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    google_refresh_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    google_token_expiry: Mapped[datetime | None] = mapped_column(nullable=True)
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        if not self.password_hash:
+            return False
+        return check_password_hash(self.password_hash, password)
+
+    def save_google_tokens(self, tokens):
+        self.google_access_token = tokens["access_token"]
+        if "refresh_token" in tokens:
+            self.google_refresh_token = tokens["refresh_token"]
+        self.google_token_expiry = utc_now() + timedelta(seconds=tokens["expires_in"])
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "email": self.email,
+            "googleConnected": self.google_refresh_token is not None,
+        }
+
+
 
 class Section(db.Model):
     __tablename__ = "section"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(100))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     tasks: Mapped[list["Task"]] = db.relationship(
         cascade="all, delete-orphan"
     )
@@ -51,6 +93,7 @@ class Exam(db.Model):
     name: Mapped[str] = mapped_column(String(100))
     cfu: Mapped[int]
     color: Mapped[str] = mapped_column(String(7), default="#3b82f6")
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     sessions: Mapped[list["ExamSession"]] = db.relationship(
         cascade="all, delete-orphan"
     )
@@ -95,6 +138,7 @@ class Option(db.Model):
     max_distance: Mapped[float] = mapped_column(default=0.5)
     hard_exams_priority: Mapped[float] = mapped_column(default=0.5)
     sessions: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
 
     def to_dict(self):
         return {

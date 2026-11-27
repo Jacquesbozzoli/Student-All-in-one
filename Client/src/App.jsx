@@ -1,11 +1,37 @@
+import { useState, useEffect } from "react";
+import { getMe } from "./auth/AuthAPI";
+import LoginPage from "./auth/LoginPage";
+import Navbar from "./navbar/Navbar";
 import ExamCalendar from "./calendar/Calendar";
 import TodoList from "./TodoList/TodoList";
+import GoogleCalendarPage from "./googleCalendar/GoogleCalendarPage";
 
 function App() {
-  
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [activeView, setActiveView] = useState("exams");
+
+    useEffect(() => {
+        getMe().then(loggedUser => {
+            setUser(loggedUser);
+            setLoading(false);
+        });
+    }, []);
+
+    if (loading) return null;
+    if (!user) return <LoginPage onLoginSuccess={setUser} />;
+
     return (
         <>
-            <ExamCalendar />
+            <Navbar
+                user={user}
+                activeView={activeView}
+                onChangeView={setActiveView}
+                onLogout={() => setUser(null)}
+            />
+            {activeView === "exams" && <ExamCalendar />}
+            {activeView === "todos" && <TodoList />}
+            {activeView === "gcal" && <GoogleCalendarPage user={user} />}
         </>
     );
 }

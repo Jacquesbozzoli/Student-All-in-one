@@ -26,13 +26,12 @@ body {
     flex-direction: column;
 }
 
-/* Ogni macro-sezione occupa l'intera finestra a tutto schermo */
 .exam-calendar-layout {
     width: 100%;
-    height: 100vh;
+    height: calc(100vh - 60px);
 }
 
 .advanced-todo-board {
     width: 100%;
-    min-height: 100vh;
+    min-height: calc(100vh - 60px);
 }

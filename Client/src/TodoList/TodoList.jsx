@@ -171,7 +171,10 @@ function TodoList() {
                         
                         {/* Intestazione della sezione */}
                         <div className="section-header">
-                            <h3>{section.sectionTitle}</h3>
+                            <h3>
+                                {section.sectionTitle}
+                                <span className="task-count">{section.tasks.length}</span>
+                            </h3>
                             <button onClick={() => handleRemoveSection(section.id)}>
                                 Delete Section
                             </button>

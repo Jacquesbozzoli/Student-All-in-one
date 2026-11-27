@@ -4,34 +4,38 @@ from flask import Flask
 from flask_cors import CORS
 from flask_migrate import Migrate
 from models import db
+from routes.auth import auth_bp
 from routes.todos import todos_bp
 from routes.exams import exams_bp
+from routes.google_calendar import google_calendar_bp
 
 load_dotenv()
 
+database_url = os.getenv("DATABASE_URL")
+secret_key = os.getenv("SECRET_KEY")
+if not database_url or not secret_key:
+    raise RuntimeError("Imposta DATABASE_URL e SECRET_KEY nel file .env")
+
 
 app = Flask(__name__)
-CORS(app, origins="*")
-
-
-database_url = os.getenv("DATABASE_URL")
-if not database_url:
-    raise RuntimeError("La variabile d'ambiente DATABASE_URL non è impostata nel file .env")
-
 
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+app.config["SECRET_KEY"] = secret_key
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
+CORS(
+    app,
+    origins=[os.getenv("FRONTEND_URL", "http://localhost:5173")],
+    supports_credentials=True,
+)
 
 db.init_app(app)
 migrate = Migrate(app, db)
 
-
+app.register_blueprint(auth_bp)
 app.register_blueprint(todos_bp)
 app.register_blueprint(exams_bp)
-
-
-
-
+app.register_blueprint(google_calendar_bp)
 
 
 if __name__ == "__main__":

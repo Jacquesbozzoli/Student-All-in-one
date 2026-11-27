@@ -108,8 +108,7 @@
 }
 
 /* Conteggio Task a fianco del nome colonna */
-.section-header h3::after {
-    content: "0"; /* Fallback */
+.section-header .task-count {
     font-weight: 400;
     color: var(--text-subtle);
     font-size: 13px;

@@ -1,0 +1,104 @@
+const API_BASE = "http://localhost:5000/api/auth";
+const GOOGLE_LOGIN_URL = `${API_BASE}/google/login`;
+
+/**
+ * Retrieves the currently authenticated user's profile using the active session cookie.
+ *
+ * @returns {Promise<{id: number, email: string, googleConnected: boolean} | null>}
+ * Resolves to the authenticated user object, or `null` if no valid session exists.
+ */
+function getMe() {
+    return fetch(`${API_BASE}/me`, {
+        credentials: "include",
+    })
+        .then(response => {
+            if (!response.ok) {
+                return null;
+            }
+            return response.json();
+        })
+        .catch(error => {
+            console.error("Failed to check session:", error);
+            return null;
+        });
+}
+
+/**
+ * Internal helper that sends an email/password authentication request to the given endpoint
+ * and establishes a session cookie upon success.
+ *
+ * @param {string} endpoint - Target auth route (`"login"` or `"register"`).
+ * @param {string} email - User's email address.
+ * @param {string} password - User's plaintext password.
+ * @returns {Promise<{user: object | null, error: string | null}>}
+ * Resolves to an object containing either the authenticated `user` or a human-readable `error`.
+ */
+function sendAuthRequest(endpoint, email, password) {
+    return fetch(`${API_BASE}/${endpoint}`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+    })
+        .then(response =>
+            response.json().then(data => ({
+                ok: response.ok,
+                data,
+            }))
+        )
+        .then(result => {
+            if (!result.ok) {
+                return { user: null, error: result.data.error || "Errore di autenticazione" };
+            }
+            return { user: result.data, error: null };
+        })
+        .catch(error => {
+            console.error("Auth request failed:", error);
+            return { user: null, error: "Impossibile contattare il server" };
+        });
+}
+
+/**
+ * Authenticates an existing user with email and password and starts a server session.
+ *
+ * @param {string} email - Registered email address.
+ * @param {string} password - Account password.
+ * @returns {Promise<{user: object | null, error: string | null}>}
+ * Resolves to `{ user, error }` indicating the outcome of the login attempt.
+ */
+function login(email, password) {
+    return sendAuthRequest("login", email, password);
+}
+
+/**
+ * Registers a new user account with email and password and automatically signs them in.
+ *
+ * @param {string} email - Email address for the new account.
+ * @param {string} password - Password for the new account (minimum 8 characters).
+ * @returns {Promise<{user: object | null, error: string | null}>}
+ * Resolves to `{ user, error }` with the newly created user or a validation error message.
+ */
+function register(email, password) {
+    return sendAuthRequest("register", email, password);
+}
+
+/**
+ * Terminates the current user session on the server and clears the session cookie.
+ *
+ * @returns {Promise<boolean>} Resolves to `true` if logout succeeded, otherwise `false`.
+ */
+function logout() {
+    return fetch(`${API_BASE}/logout`, {
+        method: "POST",
+        credentials: "include",
+    })
+        .then(response => response.ok)
+        .catch(error => {
+            console.error("Logout failed:", error);
+            return false;
+        });
+}
+
+export { getMe, login, register, logout, GOOGLE_LOGIN_URL };

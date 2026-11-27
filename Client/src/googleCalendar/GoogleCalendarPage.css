@@ -1,0 +1,82 @@
+.gcal-page {
+    width: 100%;
+    height: calc(100vh - 60px);
+    padding: 24px;
+    background-color: #191919;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.gcal-calendar-box {
+    flex: 1;
+    min-height: 0;
+    background-color: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 16px;
+    --fc-classic-background: #222222;
+    --fc-classic-border: rgba(255, 255, 255, 0.08);
+    --fc-classic-strong-border: rgba(255, 255, 255, 0.16);
+}
+
+.gcal-error-banner {
+    font-size: 13px;
+    color: #fca5a5;
+    background-color: rgba(235, 87, 87, 0.12);
+    border: 1px solid rgba(235, 87, 87, 0.25);
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+.gcal-connect-page {
+    width: 100%;
+    height: calc(100vh - 60px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background-color: #191919;
+}
+
+.gcal-connect-card {
+    max-width: 420px;
+    background-color: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 28px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.gcal-connect-card h2 {
+    margin: 0;
+    font-size: 20px;
+    color: #ffffff;
+}
+
+.gcal-connect-card p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #9ca3af;
+}
+
+.btn-connect-google {
+    background: linear-gradient(90deg, #0284c7, #2563eb);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+}
+
+.btn-connect-google:hover {
+    opacity: 0.92;
+}

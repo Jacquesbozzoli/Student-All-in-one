@@ -7,13 +7,13 @@ import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/theme.css';
 import '@fullcalendar/react/themes/classic/palette.css';
 import Sidebar from './Sidebar';
-import SessionOptimizerHeader from './SessionOptimizerHeader';
+import Header from './Header';
 import './Calendar.css';
 
 function ExamCalendar() {
 
     const calendarRef = useRef(null);
-    
+
     const [selectedOption, setSelectedOption] = useState(null);
 
 
@@ -50,7 +50,7 @@ function ExamCalendar() {
             <Sidebar selectedOption={selectedOption} />
 
             <div className="exam-calendar-content">
-                <SessionOptimizerHeader
+                <Header
                     selectedOption={selectedOption}
                     onSelectOption={handleSelectOption}
                 />

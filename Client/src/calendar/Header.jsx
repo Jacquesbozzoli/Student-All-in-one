@@ -4,6 +4,7 @@ import {
     getSelectedOption,
     saveSelectedOption,
 } from './CalendarAPI';
+import { syncOptionToGoogle } from '../googleCalendar/GCalAPI';
 
 
 function getSliderStyle(value) {
@@ -27,6 +28,13 @@ function getCalculateButtonText(isLoading) {
     return "Calcola combinazioni";
 }
 
+function getExportButtonText(isSyncing) {
+    if (isSyncing) {
+        return "Esportazione...";
+    }
+    return "Esporta su Google Calendar";
+}
+
 function formatDistanceLabel(option) {
     if (option.examCount < 2) {
         return "1 solo esame";
@@ -42,7 +50,7 @@ function getPlaceholderText(hasSavedOption) {
 }
 
 
-function SessionOptimizerHeader({ selectedOption, onSelectOption }) {
+function Header({ selectedOption, onSelectOption }) {
 
     const [finishEarly, setFinishEarly] = useState(0.5);
     const [maxDistance, setMaxDistance] = useState(0.5);
@@ -51,6 +59,10 @@ function SessionOptimizerHeader({ selectedOption, onSelectOption }) {
     const [options, setOptions] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+
+    const [isSyncing, setIsSyncing] = useState(false);
+    const [syncMessage, setSyncMessage] = useState("");
+    const [syncIsError, setSyncIsError] = useState(false);
 
 
     useEffect(() => {
@@ -67,6 +79,7 @@ function SessionOptimizerHeader({ selectedOption, onSelectOption }) {
 
 
     function handleChooseOption(option) {
+        setSyncMessage("");
         onSelectOption(option);
         saveSelectedOption(
             finishEarly,
@@ -80,6 +93,7 @@ function SessionOptimizerHeader({ selectedOption, onSelectOption }) {
     function handleCalculate() {
         setIsLoading(true);
         setErrorMessage("");
+        setSyncMessage("");
 
         optimizeSessions(finishEarly, maxDistance, hardExamsPriority)
         .then(calculatedOptions => {
@@ -100,10 +114,36 @@ function SessionOptimizerHeader({ selectedOption, onSelectOption }) {
         });
     }
 
+    function handleExportToGoogle() {
+        setIsSyncing(true);
+        setSyncMessage("");
+        setSyncIsError(false);
+
+        syncOptionToGoogle()
+        .then(response => {
+            setIsSyncing(false);
+
+            if (response.error) {
+                setSyncIsError(true);
+                setSyncMessage(response.error);
+                return;
+            }
+
+            const { created, total } = response.result;
+            setSyncIsError(false);
+            setSyncMessage(`Esportazione completata (${created} nuovi su ${total} appelli).`);
+        });
+    }
+
 
     let selectedOptionNumber = null;
     if (selectedOption && selectedOption.optionNumber) {
         selectedOptionNumber = selectedOption.optionNumber;
+    }
+
+    let syncStatusClass = "optimizer-sync-ok";
+    if (syncIsError) {
+        syncStatusClass = "optimizer-error";
     }
 
 
@@ -187,9 +227,26 @@ function SessionOptimizerHeader({ selectedOption, onSelectOption }) {
                 </div>
             </div>
 
-            {/* 2. Lato Destro: Le 3 Scelte di Disposizione */}
+            {/* 2. Lato Destro: Le 3 Scelte di Disposizione + Esportazione */}
             <div className="optimizer-results">
-                <span className="optimizer-section-label">Combinazioni consigliate</span>
+                <div className="optimizer-results-top">
+                    <span className="optimizer-section-label">Combinazioni consigliate</span>
+
+                    {selectedOption && (
+                        <button
+                            type="button"
+                            className="btn-export-gcal"
+                            disabled={isSyncing}
+                            onClick={handleExportToGoogle}
+                        >
+                            {getExportButtonText(isSyncing)}
+                        </button>
+                    )}
+                </div>
+
+                {syncMessage && (
+                    <span className={syncStatusClass}>{syncMessage}</span>
+                )}
 
                 {options.length === 0 ? (
                     <div className="optimizer-placeholder">
@@ -223,4 +280,4 @@ function SessionOptimizerHeader({ selectedOption, onSelectOption }) {
     );
 }
 
-export default SessionOptimizerHeader;
+export default Header;
