@@ -1,0 +1,155 @@
+import ipaddress
+import json
+import os
+import socket
+from urllib.parse import urljoin, urlparse
+
+import requests
+from bs4 import BeautifulSoup
+from groq import Groq
+
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
+MAX_TEXT_CHARS = 20000
+NOISY_TAGS = ["script", "style", "noscript", "svg", "nav", "footer", "header", "aside", "form", "iframe"]
+
+NEWS_JSON_SCHEMA = {
+    "name": "university_news",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {
+            "news": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string"},
+                        "date": {"type": "string"},
+                        "url": {"type": "string"},
+                        "summary": {"type": "string"},
+                    },
+                    "required": ["title", "date", "url", "summary"],
+                    "additionalProperties": False,
+                },
+            }
+        },
+        "required": ["news"],
+        "additionalProperties": False,
+    },
+}
+
+def validate_url(url):
+    parsed = urlparse((url or "").strip())
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("URL non valido: usa un indirizzo http:// o https://")
+
+    try:
+        addr_info = socket.getaddrinfo(parsed.hostname, None)
+    except socket.gaierror as exc:
+        raise ValueError("Impossibile risolvere il dominio indicato") from exc
+
+    for entry in addr_info:
+        ip = ipaddress.ip_address(entry[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            raise ValueError("URL non consentito: indirizzi locali o privati bloccati")
+
+    return parsed.geturl()
+
+
+def clean_html(html, base_url):
+    soup = BeautifulSoup(html, "html.parser")
+
+    for tag in soup(NOISY_TAGS):
+        tag.decompose()
+
+    for link in soup.find_all("a", href=True):
+        href = link["href"].strip()
+        label = link.get_text(" ", strip=True)
+        if label and href and not href.startswith(("#", "javascript:", "mailto:")):
+            link.replace_with(f"{label} ({urljoin(base_url, href)})")
+
+    lines = [line.strip() for line in soup.get_text("\n").splitlines() if line.strip()]
+    return "\n".join(lines)[:MAX_TEXT_CHARS]
+
+
+def extract_news_with_groq(cleaned_text, source_url):
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY non configurata nel file .env")
+
+    client = Groq(api_key=api_key)
+    completion = client.chat.completions.create(
+        model=os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL),
+        temperature=0.1,
+        response_format={
+            "type": "json_schema",
+            "json_schema": NEWS_JSON_SCHEMA,
+        },
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "Estrai le notizie o gli avvisi universitari presenti nel testo fornito. "
+                    "Per ogni notizia restituisci title, date (stringa vuota se assente), "
+                    "url completo della notizia e un breve summary in italiano."
+                ),
+            },
+            {
+                "role": "user",
+                "content": f"Pagina sorgente: {source_url}\n\nContenuto:\n{cleaned_text}",
+            },
+        ],
+    )
+
+    payload = json.loads(completion.choices[0].message.content or "{}")
+    return payload.get("news", [])
+
+
+def validate_news_items(raw_items, fallback_url):
+    if not isinstance(raw_items, list):
+        raise ValueError("Formato risposta non valido dal modello")
+
+    valid_items = []
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+
+        title = str(item.get("title") or "").strip()
+        summary = str(item.get("summary") or "").strip()
+        if not title or not summary:
+            continue
+
+        raw_url = str(item.get("url") or "").strip()
+        resolved_url = urljoin(fallback_url, raw_url) if raw_url else fallback_url
+        if urlparse(resolved_url).scheme not in ("http", "https"):
+            resolved_url = fallback_url
+
+        date_str = str(item.get("date") or "").strip() or None
+
+        valid_items.append({
+            "title": title[:300],
+            "date": date_str[:50] if date_str else None,
+            "url": resolved_url[:500],
+            "summary": summary,
+        })
+
+    return valid_items
+
+
+def scrape_university_news(url):
+    safe_url = validate_url(url)
+
+    response = requests.get(
+        safe_url,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; StudentAllInOne/1.0)"},
+        timeout=15,
+    )
+    if not response.ok:
+        raise RuntimeError(f"Impossibile scaricare la pagina (HTTP {response.status_code})")
+
+    cleaned_text = clean_html(response.text, response.url)
+    if not cleaned_text:
+        raise ValueError("Nessun contenuto testuale utile trovato nella pagina")
+
+    raw_items = extract_news_with_groq(cleaned_text, response.url)
+    return validate_news_items(raw_items, response.url)

@@ -5,6 +5,7 @@ import Navbar from "./navbar/Navbar";
 import ExamCalendar from "./calendar/Calendar";
 import TodoList from "./TodoList/TodoList";
 import GoogleCalendarPage from "./googleCalendar/GoogleCalendarPage";
+import UniNewsPage from "./uniNews/UniNewsPage";
 
 function App() {
     const [user, setUser] = useState(null);
@@ -32,6 +33,7 @@ function App() {
             {activeView === "exams" && <ExamCalendar />}
             {activeView === "todos" && <TodoList />}
             {activeView === "gcal" && <GoogleCalendarPage user={user} />}
+            {activeView === "news" && <UniNewsPage />}
         </>
     );
 }

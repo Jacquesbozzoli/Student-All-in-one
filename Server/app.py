@@ -8,6 +8,7 @@ from routes.auth import auth_bp
 from routes.todos import todos_bp
 from routes.exams import exams_bp
 from routes.google_calendar import google_calendar_bp
+from routes.uni_news import uni_news_bp
 
 load_dotenv()
 
@@ -36,6 +37,7 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(todos_bp)
 app.register_blueprint(exams_bp)
 app.register_blueprint(google_calendar_bp)
+app.register_blueprint(uni_news_bp)
 
 
 if __name__ == "__main__":

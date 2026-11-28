@@ -22,6 +22,8 @@ class User(db.Model):
     google_access_token: Mapped[str | None] = mapped_column(Text, nullable=True)
     google_refresh_token: Mapped[str | None] = mapped_column(Text, nullable=True)
     google_token_expiry: Mapped[datetime | None] = mapped_column(nullable=True)
+    news_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    news_updated_at: Mapped[datetime | None] = mapped_column(nullable=True)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -147,4 +149,25 @@ class Option(db.Model):
             "maxDistance": self.max_distance,
             "hardExamsPriority": self.hard_exams_priority,
             "sessions": self.sessions,
+        }
+
+
+
+class NewsItem(db.Model):
+    __tablename__ = "news_item"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(300))
+    date: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    url: Mapped[str] = mapped_column(String(500))
+    summary: Mapped[str] = mapped_column(Text)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "title": self.title,
+            "date": self.date,
+            "url": self.url,
+            "summary": self.summary,
         }

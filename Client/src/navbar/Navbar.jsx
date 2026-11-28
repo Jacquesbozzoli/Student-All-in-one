@@ -68,6 +68,14 @@ function Navbar({ user, activeView, onChangeView, onLogout }) {
                 >
                     Google Calendar
                 </button>
+
+                <button
+                    type="button"
+                    className={getNavButtonClass(activeView === "news")}
+                    onClick={() => onChangeView("news")}
+                >
+                    Notizie Uni
+                </button>
             </div>
 
             <div className="app-nav-menu" ref={menuRef}>

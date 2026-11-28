@@ -2,7 +2,7 @@ from datetime import date
 from flask import Blueprint, jsonify, request, session
 from models import db, Exam, ExamSession, Option
 from routes.auth import login_required
-from SessionOptimizerAlgoritm import optimize_sessions
+from sessionOptimizerAlgoritm import optimize_sessions
 
 exams_bp = Blueprint("exams", __name__, url_prefix="/api/exams")
 
