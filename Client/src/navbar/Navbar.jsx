@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef } from 'react';
 import { logout } from '../auth/AuthAPI';
 import './Navbar.css';
 
@@ -12,8 +13,25 @@ function getNavButtonClass(isActive) {
 
 function Navbar({ user, activeView, onChangeView, onLogout }) {
 
+    const [menuOpen, setMenuOpen] = useState(false);
+    const menuRef = useRef(null);
+
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (menuRef.current && !menuRef.current.contains(event.target)) {
+                setMenuOpen(false);
+            }
+        }
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+
     function handleLogout() {
         logout().then(() => {
+            setMenuOpen(false);
             onLogout();
         });
     }
@@ -52,15 +70,37 @@ function Navbar({ user, activeView, onChangeView, onLogout }) {
                 </button>
             </div>
 
-            <div className="app-nav-user">
-                <span className="app-user-email">{user.email}</span>
+            <div className="app-nav-menu" ref={menuRef}>
                 <button
                     type="button"
-                    className="btn-logout"
-                    onClick={handleLogout}
+                    className="btn-hamburger"
+                    aria-label="Menu utente"
+                    onClick={() => setMenuOpen(prev => !prev)}
                 >
-                    Logout
+                    <img src="/user.png" alt="Utente" className="app-user" />
+                    <span className="hamburger-icon">
+                        <span className="hamburger-line"></span>
+                        <span className="hamburger-line"></span>
+                        <span className="hamburger-line"></span>
+                    </span>
                 </button>
+
+                {menuOpen && (
+                    <div className="nav-dropdown">
+                        <div className="nav-dropdown-user">
+                            <span className="nav-dropdown-label">Accesso effettuato come</span>
+                            <span className="app-user-email">{user.email}</span>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="btn-logout"
+                            onClick={handleLogout}
+                        >
+                            Logout
+                        </button>
+                    </div>
+                )}
             </div>
         </nav>
     );
