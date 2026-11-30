@@ -1,0 +1,215 @@
+.pomodoro-page {
+    --accent: #ea4e4e;
+    width: 100%;
+    min-height: calc(100vh - 60px);
+    background-color: #191919;
+    color: #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.pomodoro-page.mode-shortBreak {
+    --accent: #14b8a6;
+}
+
+.pomodoro-page.mode-longBreak {
+    --accent: #38bdf8;
+}
+
+.pomodoro-container {
+    width: 100%;
+    max-width: 660px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.pomodoro-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pomodoro-cycle {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.btn-pomo-settings {
+    background-color: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e5e7eb;
+    font-size: 15px;
+    padding: 9px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.pomodoro-card {
+    background-color: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 5px solid var(--accent);
+    border-radius: 20px;
+    padding: 48px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 36px;
+    transition: border-color 0.3s ease;
+}
+
+.pomo-tabs {
+    display: flex;
+    gap: 8px;
+    background-color: #191919;
+    padding: 6px;
+    border-radius: 12px;
+}
+
+.pomo-tab {
+    background: transparent;
+    border: none;
+    color: #9ca3af;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 10px 22px;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+.pomo-tab.active {
+    background-color: var(--accent);
+    color: #ffffff;
+}
+
+.pomo-time {
+    font-size: clamp(88px, 14vw, 136px);
+    font-weight: 700;
+    line-height: 1;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+.pomo-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.btn-pomo-main {
+    min-width: 200px;
+    padding: 16px 36px;
+    border: none;
+    border-radius: 12px;
+    background-color: var(--accent);
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.btn-pomo-sub {
+    padding: 14px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 11px;
+    background-color: #2a2a2a;
+    color: #d1d5db;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.pomo-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 2000;
+}
+
+.pomo-modal {
+    width: 100%;
+    max-width: 420px;
+    background-color: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pomo-modal h2 {
+    margin: 0;
+    font-size: 17px;
+    color: #ffffff;
+}
+
+.pomo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.pomo-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11px;
+    color: #9ca3af;
+}
+
+.pomo-grid input,
+.pomo-row input[type="number"] {
+    background-color: #191919;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: #f3f4f6;
+    font-size: 14px;
+}
+
+.pomo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #e5e7eb;
+}
+
+.pomo-row input[type="number"] {
+    width: 68px;
+}
+
+.pomo-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #ea4e4e;
+}
+
+.pomo-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.btn-pomo-save {
+    background-color: #ea4e4e;
+    border: none;
+    color: #ffffff;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}

@@ -76,6 +76,14 @@ function Navbar({ user, activeView, onChangeView, onLogout }) {
                 >
                     Notizie Uni
                 </button>
+
+                <button
+                    type="button"
+                    className={getNavButtonClass(activeView === "pomodoro")}
+                    onClick={() => onChangeView("pomodoro")}
+                >
+                    Pomodoro
+                </button>
             </div>
 
             <div className="app-nav-menu" ref={menuRef}>
