@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { getMe } from "./auth/AuthAPI";
 import LoginPage from "./auth/LoginPage";
 import Navbar from "./navbar/Navbar";
+import DashboardPage from "./dashboard/DashboardPage";
 import ExamCalendar from "./calendar/Calendar";
 import TodoList from "./TodoList/TodoList";
 import GoogleCalendarPage from "./googleCalendar/GoogleCalendarPage";
@@ -11,7 +12,7 @@ import PomodoroPage from "./pomodoro/PomodoroPage";
 function App() {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [activeView, setActiveView] = useState("exams");
+    const [activeView, setActiveView] = useState("dashboard");
 
     useEffect(() => {
         getMe().then(loggedUser => {
@@ -29,8 +30,10 @@ function App() {
                 user={user}
                 activeView={activeView}
                 onChangeView={setActiveView}
+                onUpdateUser={setUser}
                 onLogout={() => setUser(null)}
             />
+            {activeView === "dashboard" && <DashboardPage user={user} onNavigate={setActiveView} />}
             {activeView === "exams" && <ExamCalendar />}
             {activeView === "todos" && <TodoList />}
             {activeView === "gcal" && <GoogleCalendarPage user={user} />}

@@ -183,3 +183,39 @@
         flex-direction: column;
     }
 }
+
+.uni-news-compact-empty {
+    margin: 0;
+    font-size: 13px;
+    color: #8e8e8e;
+}
+
+.uni-news-compact-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.uni-news-compact-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    background-color: #272727;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.uni-news-compact-item:hover {
+    border-color: rgba(56, 189, 248, 0.35);
+    background-color: #2b2b2b;
+}
+
+.uni-news-compact-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #f3f4f6;
+}

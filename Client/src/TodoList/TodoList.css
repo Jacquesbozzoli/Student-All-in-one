@@ -392,3 +392,29 @@
     background-color: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.15);
 }
+
+/* Modalità compatta per la Dashboard */
+.todo-compact-empty {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.todo-compact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+}
+
+.todo-compact-section .section-header {
+    margin-bottom: 10px;
+}
+
+.todo-compact-section .task-list {
+    gap: 8px;
+    margin-bottom: 0;
+}
+
+.todo-compact-section .task-view {
+    padding: 10px 12px;
+}

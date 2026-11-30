@@ -38,7 +38,7 @@ function getCountdownBadgeClass(days) {
 }
 
 
-function Sidebar({ selectedOption }) {
+function Sidebar({ selectedOption, compact = false }) {
 
     const [exams, setExams] = useState([]);
 
@@ -62,13 +62,14 @@ function Sidebar({ selectedOption }) {
 
 
     useEffect(() => {
+        if (compact) return;
         getExams()
         .then(data => {
             if (data) {
                 setExams(data);
             }
         });
-    }, []);
+    }, [compact]);
 
 
     // --- HANDLER ESAMI ---
@@ -221,44 +222,53 @@ function Sidebar({ selectedOption }) {
     }
 
 
+    const countdownContent = (
+        <>
+            {!selectedOption && (
+                <p className="sidebar-empty">
+                    Calcola e seleziona una combinazione per vedere i prossimi appelli
+                </p>
+            )}
+
+            {selectedOption && upcomingSessions.length === 0 && (
+                <p className="sidebar-empty">Nessun appello imminente</p>
+            )}
+
+            <div className="countdown-list">
+                {upcomingSessions.map(item => (
+                    <div key={item.id} className="countdown-card">
+                        <div className="countdown-info">
+                            <span
+                                className="exam-color-dot"
+                                style={{ backgroundColor: item.examColor }}
+                            ></span>
+                            <div className="countdown-text">
+                                <span className="countdown-exam-name">{item.examName}</span>
+                                <span className="countdown-meta">
+                                    {item.sessionType} · {item.examDate}
+                                </span>
+                            </div>
+                        </div>
+                        <span className={getCountdownBadgeClass(item.daysLeft)}>
+                            {formatCountdown(item.daysLeft)}
+                        </span>
+                    </div>
+                ))}
+            </div>
+        </>
+    );
+
+    if (compact) {
+        return <div className="sidebar-block">{countdownContent}</div>;
+    }
+
     return (
         <aside className="calendar-sidebar">
 
             {/* 1. Countdown agli esami più vicini */}
             <div className="sidebar-block countdown-section">
                 <h2 className="sidebar-title">Prossimi appelli</h2>
-
-                {!selectedOption && (
-                    <p className="sidebar-empty">
-                        Calcola e seleziona una combinazione per vedere i prossimi appelli
-                    </p>
-                )}
-
-                {selectedOption && upcomingSessions.length === 0 && (
-                    <p className="sidebar-empty">Nessun appello imminente</p>
-                )}
-
-                <div className="countdown-list">
-                    {upcomingSessions.map(item => (
-                        <div key={item.id} className="countdown-card">
-                            <div className="countdown-info">
-                                <span
-                                    className="exam-color-dot"
-                                    style={{ backgroundColor: item.examColor }}
-                                ></span>
-                                <div className="countdown-text">
-                                    <span className="countdown-exam-name">{item.examName}</span>
-                                    <span className="countdown-meta">
-                                        {item.sessionType} · {item.examDate}
-                                    </span>
-                                </div>
-                            </div>
-                            <span className={getCountdownBadgeClass(item.daysLeft)}>
-                                {formatCountdown(item.daysLeft)}
-                            </span>
-                        </div>
-                    ))}
-                </div>
+                {countdownContent}
             </div>
 
             {/* 2. Lista esami e appelli */}

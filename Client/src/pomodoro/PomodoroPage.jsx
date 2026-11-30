@@ -30,7 +30,7 @@ function formatTime(totalSeconds) {
 
 
 
-function PomodoroPage() {
+function PomodoroPage({ compact = false }) {
 
     const [settings, setSettings] = useState(loadSettings);
     const [mode, setMode] = useState("pomodoro");
@@ -44,8 +44,7 @@ function PomodoroPage() {
     const endTimeRef = useRef(null);
 
 
-    function finishPhase(isAutoFinish) {
-        
+    function finishPhase() {
         let nextMode = "pomodoro";
         if (mode === "pomodoro") {
             const nextCount = completed + 1;
@@ -54,14 +53,14 @@ function PomodoroPage() {
         }
 
         const nextSeconds = settings[nextMode] * 60;
-        const shouldAutoStart = isAutoFinish && (
-            nextMode === "pomodoro" ? settings.autoStartPomodoros : settings.autoStartBreaks
-        );
+        const autoStartEnabled = nextMode === "pomodoro"
+            ? settings.autoStartPomodoros
+            : settings.autoStartBreaks;
 
         setMode(nextMode);
         setSecondsLeft(nextSeconds);
 
-        if (shouldAutoStart) {
+        if (isRunning && autoStartEnabled) {
             endTimeRef.current = Date.now() + nextSeconds * 1000;
             setIsRunning(true);
         } else {
@@ -79,12 +78,12 @@ function PomodoroPage() {
             setSecondsLeft(remaining);
 
             if (remaining <= 0) {
-                finishPhase(true);
+                finishPhase();
             }
         }, 250);
 
         return () => clearInterval(id);
-    }, [isRunning]);
+    });
 
 
     function toggleTimer() {
@@ -138,6 +137,52 @@ function PomodoroPage() {
     }
 
 
+    const timerCore = (
+        <>
+            <div className="pomo-tabs">
+                <button
+                    type="button"
+                    className={mode === "pomodoro" ? "pomo-tab active" : "pomo-tab"}
+                    onClick={() => changeMode("pomodoro")}
+                >
+                    Pomodoro
+                </button>
+                <button
+                    type="button"
+                    className={mode === "shortBreak" ? "pomo-tab active" : "pomo-tab"}
+                    onClick={() => changeMode("shortBreak")}
+                >
+                    Pausa breve
+                </button>
+                <button
+                    type="button"
+                    className={mode === "longBreak" ? "pomo-tab active" : "pomo-tab"}
+                    onClick={() => changeMode("longBreak")}
+                >
+                    Pausa lunga
+                </button>
+            </div>
+
+            <div className="pomo-time">{formatTime(secondsLeft)}</div>
+
+            <div className="pomo-controls">
+                <button type="button" className="btn-pomo-sub" onClick={resetTimer}>
+                    Reset
+                </button>
+                <button type="button" className="btn-pomo-main" onClick={toggleTimer}>
+                    {isRunning ? "Pausa" : "Avvia"}
+                </button>
+                <button type="button" className="btn-pomo-sub" onClick={finishPhase}>
+                    Salta
+                </button>
+            </div>
+        </>
+    );
+
+    if (compact) {
+        return <div className={`pomodoro-compact mode-${mode}`}>{timerCore}</div>;
+    }
+
     return (
         <div className={`pomodoro-page mode-${mode}`}>
             <div className="pomodoro-container">
@@ -154,43 +199,7 @@ function PomodoroPage() {
                 </div>
 
                 <div className="pomodoro-card">
-                    <div className="pomo-tabs">
-                        <button
-                            type="button"
-                            className={mode === "pomodoro" ? "pomo-tab active" : "pomo-tab"}
-                            onClick={() => changeMode("pomodoro")}
-                        >
-                            Pomodoro
-                        </button>
-                        <button
-                            type="button"
-                            className={mode === "shortBreak" ? "pomo-tab active" : "pomo-tab"}
-                            onClick={() => changeMode("shortBreak")}
-                        >
-                            Pausa breve
-                        </button>
-                        <button
-                            type="button"
-                            className={mode === "longBreak" ? "pomo-tab active" : "pomo-tab"}
-                            onClick={() => changeMode("longBreak")}
-                        >
-                            Pausa lunga
-                        </button>
-                    </div>
-
-                    <div className="pomo-time">{formatTime(secondsLeft)}</div>
-
-                    <div className="pomo-controls">
-                        <button type="button" className="btn-pomo-sub" onClick={resetTimer}>
-                            Reset
-                        </button>
-                        <button type="button" className="btn-pomo-main" onClick={toggleTimer}>
-                            {isRunning ? "Pausa" : "Avvia"}
-                        </button>
-                        <button type="button" className="btn-pomo-sub" onClick={() => finishPhase(true)}>
-                            Salta
-                        </button>
-                    </div>
+                    {timerCore}
                 </div>
 
             </div>

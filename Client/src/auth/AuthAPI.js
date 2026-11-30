@@ -4,7 +4,7 @@ const GOOGLE_LOGIN_URL = `${API_BASE}/google/login`;
 /**
  * Retrieves the currently authenticated user's profile using the active session cookie.
  *
- * @returns {Promise<{id: number, email: string, googleConnected: boolean} | null>}
+ * @returns {Promise<{id: number, email: string, username: string | null, googleConnected: boolean} | null>}
  * Resolves to the authenticated user object, or `null` if no valid session exists.
  */
 function getMe() {
@@ -24,23 +24,22 @@ function getMe() {
 }
 
 /**
- * Internal helper that sends an email/password authentication request to the given endpoint
+ * Internal helper that sends an authentication payload to the given endpoint
  * and establishes a session cookie upon success.
  *
  * @param {string} endpoint - Target auth route (`"login"` or `"register"`).
- * @param {string} email - User's email address.
- * @param {string} password - User's plaintext password.
+ * @param {object} payload - Request body credentials (`email`, `password`, and optional `username`).
  * @returns {Promise<{user: object | null, error: string | null}>}
  * Resolves to an object containing either the authenticated `user` or a human-readable `error`.
  */
-function sendAuthRequest(endpoint, email, password) {
+function sendAuthRequest(endpoint, payload) {
     return fetch(`${API_BASE}/${endpoint}`, {
         method: "POST",
         credentials: "include",
         headers: {
             "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(payload),
     })
         .then(response =>
             response.json().then(data => ({
@@ -69,19 +68,54 @@ function sendAuthRequest(endpoint, email, password) {
  * Resolves to `{ user, error }` indicating the outcome of the login attempt.
  */
 function login(email, password) {
-    return sendAuthRequest("login", email, password);
+    return sendAuthRequest("login", { email, password });
 }
 
 /**
- * Registers a new user account with email and password and automatically signs them in.
+ * Registers a new user account with email, password, and chosen username, signing them in.
  *
  * @param {string} email - Email address for the new account.
  * @param {string} password - Password for the new account (minimum 8 characters).
+ * @param {string} username - Display username chosen by the user.
  * @returns {Promise<{user: object | null, error: string | null}>}
  * Resolves to `{ user, error }` with the newly created user or a validation error message.
  */
-function register(email, password) {
-    return sendAuthRequest("register", email, password);
+function register(email, password, username) {
+    return sendAuthRequest("register", { email, password, username });
+}
+
+/**
+ * Updates the display username of the currently authenticated user.
+ *
+ * @param {string} username - New display username to save.
+ * @returns {Promise<{user: object | null, error: string | null}>}
+ * Resolves to `{ user, error }` with the updated user profile or a validation error message.
+ */
+function updateUsername(username) {
+    return fetch(`${API_BASE}/me`, {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ username }),
+    })
+        .then(response =>
+            response.json().then(data => ({
+                ok: response.ok,
+                data,
+            }))
+        )
+        .then(result => {
+            if (!result.ok) {
+                return { user: null, error: result.data.error || "Errore nel salvataggio" };
+            }
+            return { user: result.data, error: null };
+        })
+        .catch(error => {
+            console.error("Failed to update username:", error);
+            return { user: null, error: "Impossibile contattare il server" };
+        });
 }
 
 /**
@@ -101,4 +135,4 @@ function logout() {
         });
 }
 
-export { getMe, login, register, logout, GOOGLE_LOGIN_URL };
+export { getMe, login, register, updateUsername, logout, GOOGLE_LOGIN_URL };

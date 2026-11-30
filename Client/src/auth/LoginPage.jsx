@@ -15,6 +15,7 @@ function getInitialError() {
 function LoginPage({ onLoginSuccess }) {
 
     const [isRegister, setIsRegister] = useState(false);
+    const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [errorMessage, setErrorMessage] = useState(getInitialError);
@@ -24,9 +25,11 @@ function LoginPage({ onLoginSuccess }) {
         event.preventDefault();
         setErrorMessage("");
 
-        const authCall = isRegister ? register : login;
-        authCall(email, password)
-        .then(result => {
+        const request = isRegister
+            ? register(email, password, username)
+            : login(email, password);
+
+        request.then(result => {
             if (result.error) {
                 setErrorMessage(result.error);
                 return;
@@ -62,6 +65,19 @@ function LoginPage({ onLoginSuccess }) {
                 <h2 className="login-title">{titleText}</h2>
 
                 <form className="login-form" onSubmit={handleSubmit}>
+                    {isRegister && (
+                        <label className="login-field">
+                            <span>Username</span>
+                            <input
+                                type="text"
+                                placeholder="Il tuo nome o nickname"
+                                value={username}
+                                onChange={e => setUsername(e.target.value)}
+                                required
+                            />
+                        </label>
+                    )}
+
                     <label className="login-field">
                         <span>Email</span>
                         <input

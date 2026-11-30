@@ -24,6 +24,13 @@
     font-weight: 700;
     color: #ffffff;
     margin-right: 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 0.15s ease;
+}
+
+.app-brand:hover {
+    opacity: 0.85;
 }
 
 .app-logo {
@@ -131,11 +138,79 @@
     color: #8e8e8e;
 }
 
+.app-user-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    word-break: break-word;
+}
+
 .app-user-email {
-    font-size: 13px;
-    font-weight: 500;
-    color: #f3f4f6;
+    font-size: 12px;
+    font-weight: 400;
+    color: #9ca3af;
     word-break: break-all;
+}
+
+.btn-edit-username {
+    width: 100%;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e5e7eb;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.btn-edit-username:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.nav-username-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav-username-form input {
+    width: 100%;
+    box-sizing: border-box;
+    background-color: #191919;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: #f3f4f6;
+    font-size: 13px;
+    outline: none;
+}
+
+.nav-username-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.btn-save-username {
+    flex: 1;
+    background-color: #2563eb;
+    border: none;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.btn-cancel-username {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #9ca3af;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
 }
 
 .btn-logout {

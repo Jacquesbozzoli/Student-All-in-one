@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import classicThemePlugin from '@fullcalendar/react/themes/classic';
@@ -6,15 +6,31 @@ import itLocale from '@fullcalendar/react/locales/it';
 import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/theme.css';
 import '@fullcalendar/react/themes/classic/palette.css';
+import { getSelectedOption } from './CalendarAPI';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import './Calendar.css';
 
-function ExamCalendar() {
+function ExamCalendar({ compact = false }) {
 
     const calendarRef = useRef(null);
 
     const [selectedOption, setSelectedOption] = useState(null);
+
+
+    useEffect(() => {
+        if (!compact) return;
+        getSelectedOption().then(savedOption => {
+            if (savedOption) {
+                setSelectedOption(savedOption);
+            }
+        });
+    }, [compact]);
+
+
+    if (compact) {
+        return <Sidebar selectedOption={selectedOption} compact />;
+    }
 
 
     function handleSelectOption(option) {

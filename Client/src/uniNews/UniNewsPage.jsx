@@ -30,7 +30,7 @@ function getRefreshButtonText(isRefreshing) {
 }
 
 
-function UniNewsPage() {
+function UniNewsPage({ compact = false }) {
 
     const [newsUrl, setNewsUrl] = useState("");
     const [items, setItems] = useState([]);
@@ -77,6 +77,31 @@ function UniNewsPage() {
         });
     }
 
+
+    if (compact) {
+        if (isLoading) {
+            return <p className="uni-news-compact-empty">Caricamento notizie...</p>;
+        }
+        if (items.length === 0) {
+            return <p className="uni-news-compact-empty">Nessuna notizia salvata.</p>;
+        }
+        return (
+            <div className="uni-news-compact-list">
+                {items.slice(0, 4).map(item => (
+                    <a
+                        key={item.id}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="uni-news-compact-item"
+                    >
+                        {item.date && <span className="uni-news-date">{item.date}</span>}
+                        <span className="uni-news-compact-title">{item.title}</span>
+                    </a>
+                ))}
+            </div>
+        );
+    }
 
     const formattedUpdatedAt = formatUpdatedAt(updatedAt);
 

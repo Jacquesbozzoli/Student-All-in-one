@@ -37,6 +37,7 @@ def register():
     data = request.get_json()
     email = data["email"].strip().lower()
     password = data["password"]
+    username = (data.get("username") or "").strip()[:80] or None
 
     if not email or len(password) < 8:
         return jsonify({"error": "Email obbligatoria e password di almeno 8 caratteri"}), 400
@@ -44,7 +45,7 @@ def register():
     if db.session.scalar(db.select(User).where(User.email == email)):
         return jsonify({"error": "Email già registrata"}), 409
 
-    user = User(email=email)
+    user = User(email=email, username=username)
     user.set_password(password)
     db.session.add(user)
     db.session.commit()
@@ -79,6 +80,22 @@ def logout():
 @login_required
 def me():
     user = db.session.get(User, session["user_id"])
+    return jsonify(user.to_dict()), 200
+
+
+
+@auth_bp.route("/me", methods=["PUT"])
+@login_required
+def update_me():
+    user = db.session.get(User, session["user_id"])
+    data = request.get_json(silent=True) or {}
+    username = (data.get("username") or "").strip()
+
+    if not username:
+        return jsonify({"error": "Inserisci uno username valido"}), 400
+
+    user.username = username[:80]
+    db.session.commit()
     return jsonify(user.to_dict()), 200
 
 

@@ -3,7 +3,7 @@ import './TodoList.css';
 import {getTodos, addTask, addSection, removeSection, removeTask, editTask as editTaskAPI} from './TodoAPI';
 
 
-function TodoList() {
+function TodoList({ compact = false }) {
 
     const [sections, setSections] = useState([]);
     const [sectionTitle, setSectionTitle] = useState("");
@@ -158,6 +158,43 @@ function TodoList() {
         setSectionTitle(event.target.value);
     }
 
+
+    if (compact) {
+        const activeSections = sections.filter(section => section.tasks.length > 0);
+
+        if (activeSections.length === 0) {
+            return <p className="todo-compact-empty">Nessun task in sospeso.</p>;
+        }
+
+        return (
+            <div className="todo-compact-grid">
+                {activeSections.map(section => (
+                    <div key={section.id} className="todo-compact-section">
+                        <div className="section-header">
+                            <h3>
+                                {section.sectionTitle}
+                                <span className="task-count">{section.tasks.length}</span>
+                            </h3>
+                        </div>
+
+                        <div className="task-list">
+                            {section.tasks.slice(0, 3).map(task => (
+                                <div key={task.id} className="task-card">
+                                    <div className="task-view">
+                                        <span
+                                            className={`priority-dot priority-${task.taskPriority}`}
+                                            onClick={() => handleRemoveTask(section.id, task.id)}
+                                        ></span>
+                                        <span>{task.taskText}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
+    }
 
     return (
         <div className="advanced-todo-board">
