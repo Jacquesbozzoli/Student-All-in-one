@@ -368,6 +368,44 @@
     border-color: rgba(255, 255, 255, 0.28);
 }
 
+.date-picker-it {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+    background-color: #1f1f1f;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    color: #f3f4f6;
+    font-size: 13px;
+    padding: 7px 10px;
+    cursor: pointer;
+}
+
+.date-picker-it:focus-within {
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+.date-picker-it .placeholder {
+    color: #8e8e8e;
+}
+
+.date-picker-it i {
+    font-size: 13px;
+    color: #9ca3af;
+}
+
+.date-picker-it input[type="date"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
 .sidebar-form-row {
     display: flex;
     gap: 10px;

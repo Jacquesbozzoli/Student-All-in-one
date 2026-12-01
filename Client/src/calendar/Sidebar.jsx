@@ -37,6 +37,20 @@ function getCountdownBadgeClass(days) {
     return "countdown-badge";
 }
 
+function formatItalianDate(dateStr) {
+    if (!dateStr) {
+        return "gg/mm/aaaa";
+    }
+    const [year, month, day] = dateStr.split("-");
+    return `${day}/${month}/${year}`;
+}
+
+function openDatePicker(event) {
+    if (event.currentTarget.showPicker) {
+        event.currentTarget.showPicker();
+    }
+}
+
 
 function Sidebar({ selectedOption, compact = false }) {
 
@@ -245,7 +259,7 @@ function Sidebar({ selectedOption, compact = false }) {
                             <div className="countdown-text">
                                 <span className="countdown-exam-name">{item.examName}</span>
                                 <span className="countdown-meta">
-                                    {item.sessionType} · {item.examDate}
+                                    {item.sessionType} · {formatItalianDate(item.examDate)}
                                 </span>
                             </div>
                         </div>
@@ -388,11 +402,18 @@ function Sidebar({ selectedOption, compact = false }) {
                                     <div key={session.id}>
                                         {editingSessionId === session.id ? (
                                             <div className="sidebar-form compact">
-                                                <input
-                                                    type="date"
-                                                    value={editSessionDate}
-                                                    onChange={e => setEditSessionDate(e.target.value)}
-                                                />
+                                                <div className="date-picker-it">
+                                                    <span className={editSessionDate ? "" : "placeholder"}>
+                                                        {formatItalianDate(editSessionDate)}
+                                                    </span>
+                                                    <i className="fa-regular fa-calendar"></i>
+                                                    <input
+                                                        type="date"
+                                                        value={editSessionDate}
+                                                        onClick={openDatePicker}
+                                                        onChange={e => setEditSessionDate(e.target.value)}
+                                                    />
+                                                </div>
                                                 <select
                                                     value={editSessionType}
                                                     onChange={e => setEditSessionType(e.target.value)}
@@ -413,7 +434,7 @@ function Sidebar({ selectedOption, compact = false }) {
                                         ) : (
                                             <div className="session-row">
                                                 <div className="session-info">
-                                                    <span className="session-date">{session.examDate}</span>
+                                                    <span className="session-date">{formatItalianDate(session.examDate)}</span>
                                                     <span className="session-type">{session.sessionType}</span>
                                                 </div>
                                                 <div className="item-actions">
@@ -436,11 +457,18 @@ function Sidebar({ selectedOption, compact = false }) {
                             {/* Form "Aggiungi appello" a comparsa */}
                             {activeExamId === exam.id ? (
                                 <div className="sidebar-form compact">
-                                    <input
-                                        type="date"
-                                        value={sessionDate}
-                                        onChange={e => setSessionDate(e.target.value)}
-                                    />
+                                    <div className="date-picker-it">
+                                        <span className={sessionDate ? "" : "placeholder"}>
+                                            {formatItalianDate(sessionDate)}
+                                        </span>
+                                        <i className="fa-regular fa-calendar"></i>
+                                        <input
+                                            type="date"
+                                            value={sessionDate}
+                                            onClick={openDatePicker}
+                                            onChange={e => setSessionDate(e.target.value)}
+                                        />
+                                    </div>
                                     <select
                                         value={sessionType}
                                         onChange={e => setSessionType(e.target.value)}
