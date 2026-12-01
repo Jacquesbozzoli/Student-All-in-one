@@ -1,9 +1,9 @@
 import os
-from datetime import date, timedelta
+from datetime import timedelta
 
 import requests
 from flask import Blueprint, jsonify, request, session
-from models import db, Option, User, utc_now
+from models import db, Exam, ExamSession, Option, User, utc_now
 from routes.auth import GOOGLE_TOKEN_URL, login_required
 
 google_calendar_bp = Blueprint("google_calendar", __name__, url_prefix="/api/google-calendar")
@@ -94,22 +94,39 @@ def sync_sessions():
         return jsonify({"error": "Collega prima il tuo account Google"}), 400
 
     option = db.session.scalar(db.select(Option).where(Option.user_id == user.id))
-    if not option or not option.sessions:
+    if not option or not isinstance(option.sessions, list) or not option.sessions:
         return jsonify({"error": "Nessuna combinazione di appelli selezionata"}), 400
+
+    verified_events = []
+    for item in option.sessions:
+        if not isinstance(item, dict):
+            return jsonify({"error": "Combinazione salvata non valida, ricalcola le opzioni"}), 400
+
+        raw_id = item.get("id")
+        if isinstance(raw_id, bool) or not isinstance(raw_id, int) or raw_id <= 0:
+            return jsonify({"error": "Combinazione salvata non valida, ricalcola le opzioni"}), 400
+
+        exam_session = db.session.get(ExamSession, raw_id)
+        exam = db.session.get(Exam, exam_session.exam_id) if exam_session else None
+        if not exam_session or not exam or exam.user_id != user.id:
+            continue
+
+        verified_events.append({
+            "id": f"saio{exam_session.id}",
+            "summary": f"{exam.name} ({exam_session.session_type})",
+            "start": {"date": exam_session.exam_date.isoformat()},
+            "end": {"date": (exam_session.exam_date + timedelta(days=1)).isoformat()},
+        })
+
+    if not verified_events:
+        return jsonify({"error": "Nessun appello valido da esportare"}), 400
 
     access_token = get_access_token(user)
     if not access_token:
         return jsonify({"error": "Accesso a Google scaduto, rifai il login con Google"}), 401
 
     created = 0
-    for exam_session in option.sessions:
-        exam_date = date.fromisoformat(exam_session["examDate"])
-        event = {
-            "id": f"saio{exam_session['id']}",
-            "summary": f"{exam_session['examName']} ({exam_session['sessionType']})",
-            "start": {"date": exam_date.isoformat()},
-            "end": {"date": (exam_date + timedelta(days=1)).isoformat()},
-        }
+    for event in verified_events:
         response = requests.post(
             GOOGLE_EVENTS_URL,
             json=event,
@@ -122,4 +139,4 @@ def sync_sessions():
         elif response.status_code != 409:
             return jsonify({"error": "Errore durante l'export su Google Calendar"}), 502
 
-    return jsonify({"created": created, "total": len(option.sessions)}), 200
+    return jsonify({"created": created, "total": len(verified_events)}), 200

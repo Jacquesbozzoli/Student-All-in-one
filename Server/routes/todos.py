@@ -1,8 +1,11 @@
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, jsonify, session
 from models import db, Section, Task
 from routes.auth import login_required
+from validators import clean_str, get_json_dict, parse_int
 
 todos_bp = Blueprint("todos", __name__, url_prefix="/api/todos")
+
+VALID_PRIORITIES = (1, 2, 3)
 
 
 def get_user_section(section_id):
@@ -17,6 +20,18 @@ def get_user_task(task_id):
     if task and get_user_section(task.section_id):
         return task
     return None
+
+
+def validate_task_fields(data):
+    task_text = clean_str(data.get("taskText"), 255)
+    if not task_text:
+        return None, "Il testo del task è obbligatorio (max 255 caratteri)"
+
+    task_priority = parse_int(data.get("taskPriority"))
+    if task_priority not in VALID_PRIORITIES:
+        return None, "La priorità del task deve essere 1, 2 o 3"
+
+    return (task_text, task_priority), None
 
 
 
@@ -35,15 +50,24 @@ def get_todos():
 @todos_bp.route("/addtodo", methods=["POST"])
 @login_required
 def add_todo():
-    data = request.get_json()
+    data = get_json_dict()
 
-    section = get_user_section(data["sectionId"])
+    section_id = parse_int(data.get("sectionId"))
+    if section_id is None or section_id <= 0:
+        return jsonify({"error": "ID sezione non valido"}), 400
+
+    parsed, error = validate_task_fields(data)
+    if error:
+        return jsonify({"error": error}), 400
+
+    section = get_user_section(section_id)
     if not section:
         return jsonify({"error": "Section not found"}), 404
 
+    task_text, task_priority = parsed
     new_task = Task(
-        task_text=data["taskText"],
-        task_priority=int(data["taskPriority"]),
+        task_text=task_text,
+        task_priority=task_priority,
         section_id=section.id,
     )
 
@@ -56,10 +80,14 @@ def add_todo():
 @todos_bp.route("/addsection", methods=["POST"])
 @login_required
 def add_section():
-    data = request.get_json()
+    data = get_json_dict()
+
+    title = clean_str(data.get("sectionTitle"), 100)
+    if not title:
+        return jsonify({"error": "Il titolo della sezione è obbligatorio (max 100 caratteri)"}), 400
 
     new_section = Section(
-        title=data["sectionTitle"],
+        title=title,
         user_id=session["user_id"],
         tasks=[],
     )
@@ -95,14 +123,16 @@ def remove_task(task_id):
 @todos_bp.route("/edittask/<int:task_id>", methods=["PUT"])
 @login_required
 def edit_task(task_id):
-    data = request.get_json()
-
     task = get_user_task(task_id)
     if not task:
         return jsonify({"error": "Task not found"}), 404
 
-    task.task_text = data["taskText"]
-    task.task_priority = int(data["taskPriority"])
+    data = get_json_dict()
+    parsed, error = validate_task_fields(data)
+    if error:
+        return jsonify({"error": error}), 400
+
+    task.task_text, task.task_priority = parsed
     db.session.commit()
 
     return jsonify(task.to_dict()), 200

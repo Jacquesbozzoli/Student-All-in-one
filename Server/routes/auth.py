@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 import requests
 from flask import Blueprint, jsonify, redirect, request, session, url_for
 from models import db, User
+from validators import EMAIL_RE, clean_str, get_json_dict
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -34,13 +35,23 @@ def frontend_url():
 
 @auth_bp.route("/register", methods=["POST"])
 def register():
-    data = request.get_json()
-    email = data["email"].strip().lower()
-    password = data["password"]
-    username = (data.get("username") or "").strip()[:80] or None
+    data = get_json_dict()
 
-    if not email or len(password) < 8:
-        return jsonify({"error": "Email obbligatoria e password di almeno 8 caratteri"}), 400
+    raw_email = data.get("email")
+    email = raw_email.strip().lower() if isinstance(raw_email, str) else ""
+    if not email or len(email) > 255 or not EMAIL_RE.fullmatch(email):
+        return jsonify({"error": "Formato email non valido (max 255 caratteri)"}), 400
+
+    password = data.get("password")
+    if not isinstance(password, str) or not (8 <= len(password) <= 128):
+        return jsonify({"error": "La password deve avere tra 8 e 128 caratteri"}), 400
+
+    raw_username = data.get("username")
+    username = None
+    if raw_username is not None and raw_username != "":
+        username = clean_str(raw_username, 80)
+        if not username:
+            return jsonify({"error": "Lo username deve avere tra 1 e 80 caratteri"}), 400
 
     if db.session.scalar(db.select(User).where(User.email == email)):
         return jsonify({"error": "Email già registrata"}), 409
@@ -57,11 +68,18 @@ def register():
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    data = request.get_json()
-    email = data["email"].strip().lower()
+    data = get_json_dict()
+
+    raw_email = data.get("email")
+    password = data.get("password")
+    email = raw_email.strip().lower() if isinstance(raw_email, str) else ""
+
+    if not email or len(email) > 255 or not isinstance(password, str) or not (1 <= len(password) <= 128):
+        return jsonify({"error": "Email e password obbligatorie (max 128 caratteri per la password)"}), 400
+
     user = db.session.scalar(db.select(User).where(User.email == email))
 
-    if not user or not user.check_password(data["password"]):
+    if not user or not user.check_password(password):
         return jsonify({"error": "Email o password non validi"}), 401
 
     session["user_id"] = user.id
@@ -88,13 +106,13 @@ def me():
 @login_required
 def update_me():
     user = db.session.get(User, session["user_id"])
-    data = request.get_json(silent=True) or {}
-    username = (data.get("username") or "").strip()
+    data = get_json_dict()
+    username = clean_str(data.get("username"), 80)
 
     if not username:
-        return jsonify({"error": "Inserisci uno username valido"}), 400
+        return jsonify({"error": "Lo username deve avere tra 1 e 80 caratteri"}), 400
 
-    user.username = username[:80]
+    user.username = username
     db.session.commit()
     return jsonify(user.to_dict()), 200
 

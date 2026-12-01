@@ -2,6 +2,8 @@ from collections import Counter
 from datetime import date
 
 FIRST_EXAM_DAYS = 14
+MAX_SOLUTIONS = 50000
+MAX_STEPS = 200000
 
 
 def get_group(session):
@@ -35,11 +37,12 @@ def get_raw_scores(solution, today, max_cfu, parts_per_exam):
     gaps = get_gaps(solution)
 
     finish = -(solution[-1]["date"] - today).days
-    distance = sum(-1 / d for d in gaps)
+    distance = sum(-1 / d for d in gaps if d > 0)
 
+    safe_max_cfu = max_cfu if max_cfu > 0 else 1
     prep_days = [FIRST_EXAM_DAYS] + gaps
     hard = sum(
-        days * (s["cfu"] / parts_per_exam[s["examId"]]) / max_cfu
+        days * (s["cfu"] / max(parts_per_exam[s["examId"]], 1)) / safe_max_cfu
         for days, s in zip(prep_days, solution)
     )
 
@@ -59,15 +62,25 @@ def to_output(session):
     return output
 
 
-def optimize_sessions_rec(candidates, start, solution, groups, solutions):
+def optimize_sessions_rec(candidates, start, solution, groups, solutions, state):
+    if len(solutions) >= MAX_SOLUTIONS or state["steps"] >= MAX_STEPS:
+        return
+
     if len(solution) == len(groups):
         solutions.append(list(solution))
         return
 
+    needed = len(groups) - len(solution)
+    if len(candidates) - start < needed:
+        return
+
     for i in range(start, len(candidates)):
+        if len(solutions) >= MAX_SOLUTIONS or state["steps"] >= MAX_STEPS:
+            break
+        state["steps"] += 1
         if can_add(candidates[i], solution, groups):
             solution.append(candidates[i])
-            optimize_sessions_rec(candidates, i + 1, solution, groups, solutions)
+            optimize_sessions_rec(candidates, i + 1, solution, groups, solutions, state)
             solution.pop()
 
 
@@ -96,7 +109,7 @@ def optimize_sessions(exams, finish_early, max_distance, hard_exams_priority):
 
     groups = {get_group(s) for s in candidates}
     solutions = []
-    optimize_sessions_rec(candidates, 0, [], groups, solutions)
+    optimize_sessions_rec(candidates, 0, [], groups, solutions, {"steps": 0})
 
     if not solutions:
         return []
