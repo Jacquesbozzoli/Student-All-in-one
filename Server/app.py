@@ -1,8 +1,9 @@
 import os
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_migrate import Migrate
+from werkzeug.exceptions import HTTPException
 from models import db
 from routes.auth import auth_bp
 from routes.todos import todos_bp
@@ -40,5 +41,19 @@ app.register_blueprint(google_calendar_bp)
 app.register_blueprint(uni_news_bp)
 
 
+def register_error_handlers(flask_app):
+    @flask_app.errorhandler(Exception)
+    def handle_unexpected_error(exc):
+        if isinstance(exc, HTTPException):
+            return jsonify({"error": exc.description}), exc.code
+
+        db.session.rollback()
+        flask_app.logger.exception("Errore interno non gestito: %s", exc)
+        return jsonify({"error": "Errore interno del server"}), 500
+
+
+register_error_handlers(app)
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.getenv("FLASK_DEBUG") == "1")

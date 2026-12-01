@@ -29,10 +29,27 @@ function formatEventStart(event) {
 }
 
 
+function getInitialGoogleError() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("google") === "conflict") {
+        return "Questo account Google è già collegato a un altro profilo.";
+    }
+    return "";
+}
+
+
 function GoogleCalendarPage({ user, compact = false }) {
 
     const [events, setEvents] = useState([]);
-    const [errorMessage, setErrorMessage] = useState("");
+    const [errorMessage, setErrorMessage] = useState(getInitialGoogleError);
+
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has("google")) {
+            window.history.replaceState({}, "", window.location.pathname);
+        }
+    }, []);
 
 
     useEffect(() => {
@@ -73,6 +90,9 @@ function GoogleCalendarPage({ user, compact = false }) {
         if (!user.googleConnected) {
             return (
                 <div className="gcal-compact-connect">
+                    {errorMessage && (
+                        <div className="gcal-error-banner">{errorMessage}</div>
+                    )}
                     <p className="gcal-compact-empty">Google Calendar non collegato.</p>
                     <button type="button" className="btn-connect-google" onClick={handleConnectGoogle}>
                         Collega Google Calendar
@@ -110,6 +130,9 @@ function GoogleCalendarPage({ user, compact = false }) {
                     <p>
                         Collega il tuo account Google per visualizzare qui i tuoi impegni ed esportare gli appelli della sessione.
                     </p>
+                    {errorMessage && (
+                        <div className="gcal-error-banner">{errorMessage}</div>
+                    )}
                     <button
                         type="button"
                         className="btn-connect-google"

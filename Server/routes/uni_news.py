@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, current_app, jsonify, request, session
 from models import db, NewsItem, User, utc_now
 from news_scraper import scrape_university_news
 from routes.auth import login_required
@@ -41,8 +41,9 @@ def refresh_uni_news():
         scraped_items = scrape_university_news(target_url)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
-    except Exception as exc:
-        return jsonify({"error": f"Errore durante lo scraping: {exc}"}), 502
+    except Exception:
+        current_app.logger.exception("Errore durante lo scraping per URL: %s", target_url)
+        return jsonify({"error": "Impossibile recuperare le notizie dalla pagina indicata"}), 502
 
     db.session.execute(
         db.delete(NewsItem).where(NewsItem.user_id == user.id)

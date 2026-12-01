@@ -78,8 +78,13 @@ def login():
         return jsonify({"error": "Email e password obbligatorie (max 128 caratteri per la password)"}), 400
 
     user = db.session.scalar(db.select(User).where(User.email == email))
+    if not user:
+        return jsonify({"error": "Email o password non validi"}), 401
 
-    if not user or not user.check_password(password):
+    if not user.password_hash:
+        return jsonify({"error": "Questo account usa l'accesso con Google"}), 401
+
+    if not user.check_password(password):
         return jsonify({"error": "Email o password non validi"}), 401
 
     session["user_id"] = user.id
@@ -157,20 +162,38 @@ def google_callback():
         headers={"Authorization": f"Bearer {tokens['access_token']}"},
         timeout=10,
     ).json()
-    if not profile.get("email_verified"):
+    if not profile.get("email_verified") or not profile.get("sub") or not profile.get("email"):
         return redirect(f"{frontend_url()}?login=error")
 
-    email = profile["email"].lower()
-    user = db.session.scalar(db.select(User).where(User.google_id == profile["sub"]))
-    if not user and session.get("user_id"):
-        user = db.session.get(User, session["user_id"])
+    google_id = profile["sub"]
+    email = profile["email"].strip().lower()
+
+    current_user_id = session.get("user_id")
+    current_user = db.session.get(User, current_user_id) if current_user_id is not None else None
+    google_owner = db.session.scalar(db.select(User).where(User.google_id == google_id))
+
+    if current_user:
+        if google_owner and google_owner.id != current_user.id:
+            return redirect(f"{frontend_url()}?google=conflict")
+
+        current_user.google_id = google_id
+        current_user.save_google_tokens(tokens)
+        db.session.commit()
+        return redirect(frontend_url())
+
+    user = google_owner
     if not user:
         user = db.session.scalar(db.select(User).where(User.email == email))
+        if user:
+            if user.google_id and user.google_id != google_id:
+                return redirect(f"{frontend_url()}?google=conflict")
+            user.password_hash = None
+
     if not user:
         user = User(email=email)
         db.session.add(user)
 
-    user.google_id = profile["sub"]
+    user.google_id = google_id
     user.save_google_tokens(tokens)
     db.session.commit()
 

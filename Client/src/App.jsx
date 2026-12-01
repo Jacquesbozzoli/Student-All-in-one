@@ -9,10 +9,18 @@ import GoogleCalendarPage from "./googleCalendar/GoogleCalendarPage";
 import UniNewsPage from "./uniNews/UniNewsPage";
 import PomodoroPage from "./pomodoro/PomodoroPage";
 
+function getInitialView() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("google") === "conflict") {
+        return "gcal";
+    }
+    return "dashboard";
+}
+
 function App() {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [activeView, setActiveView] = useState("dashboard");
+    const [activeView, setActiveView] = useState(getInitialView);
 
     useEffect(() => {
         getMe().then(loggedUser => {
