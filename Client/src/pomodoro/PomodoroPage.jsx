@@ -1,7 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import './PomodoroPage.css';
 
 const STORAGE_KEY = "saio_pomodoro_settings";
+const STATE_STORAGE_KEY = "saio_pomodoro_state";
+const VALID_MODES = new Set(["pomodoro", "shortBreak", "longBreak"]);
 
 const DEFAULT_SETTINGS = {
     pomodoro: 25,
@@ -22,6 +24,65 @@ function loadSettings() {
     }
 }
 
+function loadTimerState(settings) {
+    const fallback = {
+        mode: "pomodoro",
+        secondsLeft: settings.pomodoro * 60,
+        isRunning: false,
+        endTime: null,
+        completed: 0,
+    };
+
+    try {
+        const raw = localStorage.getItem(STATE_STORAGE_KEY);
+        if (!raw) return fallback;
+
+        const saved = JSON.parse(raw);
+        let mode = VALID_MODES.has(saved.mode) ? saved.mode : "pomodoro";
+        let completed = Number.isInteger(saved.completed) && saved.completed >= 0 ? saved.completed : 0;
+
+        if (!saved.isRunning || !Number.isFinite(saved.endTime)) {
+            const secondsLeft = Number.isFinite(saved.secondsLeft) && saved.secondsLeft >= 0
+                ? saved.secondsLeft
+                : settings[mode] * 60;
+            return { mode, secondsLeft, isRunning: false, endTime: null, completed };
+        }
+
+        const now = Date.now();
+        let endTime = saved.endTime;
+        let isRunning = true;
+
+        for (let i = 0; i < 50 && endTime <= now; i++) {
+            if (mode === "pomodoro") {
+                completed += 1;
+                mode = completed % settings.longBreakInterval === 0 ? "longBreak" : "shortBreak";
+            } else {
+                mode = "pomodoro";
+            }
+
+            const autoStartEnabled = mode === "pomodoro"
+                ? settings.autoStartPomodoros
+                : settings.autoStartBreaks;
+
+            if (!autoStartEnabled) {
+                isRunning = false;
+                endTime = null;
+                break;
+            }
+            endTime += settings[mode] * 60 * 1000;
+        }
+
+        if (!isRunning || endTime === null || endTime <= now) {
+            return { mode, secondsLeft: settings[mode] * 60, isRunning: false, endTime: null, completed };
+        }
+
+        const secondsLeft = Math.max(0, Math.ceil((endTime - now) / 1000));
+        return { mode, secondsLeft, isRunning: true, endTime, completed };
+    } catch {
+        return fallback;
+    }
+}
+
 function formatTime(totalSeconds) {
     const min = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
     const sec = String(totalSeconds % 60).padStart(2, "0");
@@ -32,19 +93,38 @@ function formatTime(totalSeconds) {
 
 function PomodoroPage({ compact = false }) {
 
-    const [settings, setSettings] = useState(loadSettings);
-    const [mode, setMode] = useState("pomodoro");
-    const [secondsLeft, setSecondsLeft] = useState(() => loadSettings().pomodoro * 60);
-    const [isRunning, setIsRunning] = useState(false);
-    const [completed, setCompleted] = useState(0);
+    const [initial] = useState(() => {
+        const loadedSettings = loadSettings();
+        return {
+            settings: loadedSettings,
+            timer: loadTimerState(loadedSettings),
+        };
+    });
+
+    const [settings, setSettings] = useState(initial.settings);
+    const [mode, setMode] = useState(initial.timer.mode);
+    const [secondsLeft, setSecondsLeft] = useState(initial.timer.secondsLeft);
+    const [isRunning, setIsRunning] = useState(initial.timer.isRunning);
+    const [completed, setCompleted] = useState(initial.timer.completed);
 
     const [showSettings, setShowSettings] = useState(false);
-    const [draft, setDraft] = useState(settings);
+    const [draft, setDraft] = useState(initial.settings);
 
-    const endTimeRef = useRef(null);
+    const endTimeRef = useRef(initial.timer.endTime);
 
 
-    function finishPhase() {
+    useEffect(() => {
+        localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify({
+            mode,
+            secondsLeft,
+            isRunning,
+            endTime: endTimeRef.current,
+            completed,
+        }));
+    }, [mode, secondsLeft, isRunning, completed]);
+
+
+    const finishPhase = useCallback(() => {
         let nextMode = "pomodoro";
         if (mode === "pomodoro") {
             const nextCount = completed + 1;
@@ -67,7 +147,7 @@ function PomodoroPage({ compact = false }) {
             endTimeRef.current = null;
             setIsRunning(false);
         }
-    }
+    }, [mode, completed, settings, isRunning]);
 
 
     useEffect(() => {
@@ -83,7 +163,7 @@ function PomodoroPage({ compact = false }) {
         }, 250);
 
         return () => clearInterval(id);
-    });
+    }, [isRunning, finishPhase]);
 
 
     function toggleTimer() {

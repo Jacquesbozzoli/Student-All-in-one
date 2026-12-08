@@ -7,7 +7,7 @@ const API_BASE = "http://localhost:5000/api/todos";
  * Resolves to the list of sections, or `null` if the network request fails.
  */
 function getTodos() {
-    return fetch(`${API_BASE}/gettodos`, {
+    return fetch(`${API_BASE}/sections`, {
         credentials: "include",
     })
         .then(response => {
@@ -36,12 +36,11 @@ function getTodos() {
  */
 function addTask(sectionId, taskText, taskPriority) {
     const new_task = {
-        sectionId: sectionId,
         taskText: taskText,
         taskPriority: taskPriority,
     };
 
-    return fetch(`${API_BASE}/addtodo`, {
+    return fetch(`${API_BASE}/sections/${sectionId}/tasks`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -76,7 +75,7 @@ function addSection(sectionTitle) {
         sectionTitle: sectionTitle,
     };
 
-    return fetch(`${API_BASE}/addsection`, {
+    return fetch(`${API_BASE}/sections`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -106,7 +105,7 @@ function addSection(sectionTitle) {
  * @returns {Promise<boolean>} Resolves to `true` if deletion succeeded, otherwise `false`.
  */
 function removeSection(sectionId) {
-    return fetch(`${API_BASE}/deletesection/${sectionId}`, {
+    return fetch(`${API_BASE}/sections/${sectionId}`, {
         method: "DELETE",
         credentials: "include",
     })
@@ -129,7 +128,7 @@ function removeSection(sectionId) {
  * @returns {Promise<boolean>} Resolves to `true` if the task was removed, otherwise `false`.
  */
 function removeTask(taskId) {
-    return fetch(`${API_BASE}/deletetask/${taskId}`, {
+    return fetch(`${API_BASE}/tasks/${taskId}`, {
         method: "DELETE",
         credentials: "include",
     })
@@ -160,7 +159,7 @@ function editTask(taskId, taskText, taskPriority) {
         taskPriority: taskPriority,
     };
 
-    return fetch(`${API_BASE}/edittask/${taskId}`, {
+    return fetch(`${API_BASE}/tasks/${taskId}`, {
         method: "PUT",
         credentials: "include",
         headers: {
@@ -183,4 +182,36 @@ function editTask(taskId, taskText, taskPriority) {
         });
 }
 
-export { getTodos, addTask, addSection, removeSection, removeTask, editTask };
+/**
+ * Updates the display title of an existing to-do section.
+ *
+ * @param {number} sectionId - Identifier of the section to rename.
+ * @param {string} sectionTitle - Updated section title.
+ * @returns {Promise<{id: number, sectionTitle: string, tasks: Array<object>} | null>}
+ * Resolves to the updated section object, or `null` if the update fails.
+ */
+function editSection(sectionId, sectionTitle) {
+    return fetch(`${API_BASE}/sections/${sectionId}`, {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ sectionTitle }),
+    })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Errore nella risposta del server");
+            }
+            return response.json();
+        })
+        .then(savedSection => {
+            return savedSection;
+        })
+        .catch(error => {
+            console.error("Failed to edit the section", error);
+            return null;
+        });
+}
+
+export { getTodos, addTask, addSection, editSection, removeSection, removeTask, editTask };

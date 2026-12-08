@@ -200,3 +200,16 @@ def google_callback():
     session["user_id"] = user.id
     return redirect(frontend_url())
 
+
+@auth_bp.route("/google/disconnect", methods=["POST"])
+@login_required
+def google_disconnect():
+    user = db.session.get(User, session["user_id"])
+    user.google_access_token = None
+    user.google_refresh_token = None
+    user.google_token_expiry = None
+    if user.password_hash:
+        user.google_id = None
+    db.session.commit()
+    return jsonify(user.to_dict()), 200
+

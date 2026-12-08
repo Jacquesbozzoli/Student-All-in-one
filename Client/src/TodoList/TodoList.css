@@ -107,6 +107,39 @@
     color: #ffffff;
 }
 
+.todo-section .section-header h3 {
+    cursor: pointer;
+}
+
+.section-edit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.section-edit input {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--bg-input);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    color: var(--text-main);
+    font-size: 13px;
+    padding: 4px 8px;
+    outline: none;
+}
+
+.section-edit button[type="submit"] {
+    color: var(--accent-red);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.section-edit button[type="button"] {
+    font-size: 12px;
+}
+
 /* Conteggio Task a fianco del nome colonna */
 .section-header .task-count {
     font-weight: 400;
@@ -177,6 +210,7 @@
     background: transparent;
     flex-shrink: 0;
     margin-top: 3px;
+    cursor: pointer;
     transition: transform 0.1s ease;
 }
 
@@ -196,6 +230,10 @@
     flex-grow: 1;
     word-break: break-word;
     font-weight: 450;
+}
+
+.todo-section .task-view span:nth-of-type(2) {
+    cursor: pointer;
 }
 
 /* Se inserisci link o file '.md' */

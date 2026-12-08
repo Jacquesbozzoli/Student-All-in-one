@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { logout, updateUsername } from '../auth/AuthAPI';
+import { logout, updateUsername, disconnectGoogle } from '../auth/AuthAPI';
 import './Navbar.css';
 
 
@@ -45,6 +45,14 @@ function Navbar({ user, activeView, onChangeView, onUpdateUser, onLogout }) {
             if (result.user) {
                 onUpdateUser(result.user);
                 setEditingUsername(false);
+            }
+        });
+    }
+
+    function handleDisconnectGoogle() {
+        disconnectGoogle().then(result => {
+            if (result.user) {
+                onUpdateUser(result.user);
             }
         });
     }
@@ -168,6 +176,16 @@ function Navbar({ user, activeView, onChangeView, onUpdateUser, onLogout }) {
                                 onClick={startEditingUsername}
                             >
                                 Imposta username
+                            </button>
+                        )}
+
+                        {user.googleConnected && (
+                            <button
+                                type="button"
+                                className="btn-disconnect-google"
+                                onClick={handleDisconnectGoogle}
+                            >
+                                Scollega Google
                             </button>
                         )}
 

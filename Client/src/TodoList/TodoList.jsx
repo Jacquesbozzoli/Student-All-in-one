@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './TodoList.css';
-import {getTodos, addTask, addSection, removeSection, removeTask, editTask as editTaskAPI} from './TodoAPI';
+import {getTodos, addTask, addSection, editSection as editSectionAPI, removeSection, removeTask, editTask as editTaskAPI} from './TodoAPI';
 
 
 function TodoList({ compact = false }) {
@@ -13,6 +13,9 @@ function TodoList({ compact = false }) {
     const [editTask, setEditTask] = useState("");
     const [editPriority, setEditPriority] = useState(1);
     const [activeSectionId, setActiveSectionId] = useState(null);
+    const [editingSectionId, setEditingSectionId] = useState(null);
+    const [editSectionTitle, setEditSectionTitle] = useState("");
+    const sectionInputRef = useRef(null);
 
 
 
@@ -29,10 +32,12 @@ function TodoList({ compact = false }) {
 
 
 
-    function handleAddSection() {
+    function handleAddSection(event) {
+        event.preventDefault();
         if (!sectionTitle.trim()) {
-            return;  
-        } 
+            sectionInputRef.current?.focus();
+            return;
+        }
         addSection(sectionTitle)
         .then(savedSection => {
             if (savedSection) {
@@ -40,6 +45,27 @@ function TodoList({ compact = false }) {
                 setSectionTitle("");
             }
         })
+    }
+
+    function startEditingSection(section) {
+        setEditingSectionId(section.id);
+        setEditSectionTitle(section.sectionTitle);
+    }
+
+    function saveEditSection(sectionId) {
+        if (!editSectionTitle.trim()) {
+            return;
+        }
+
+        editSectionAPI(sectionId, editSectionTitle.trim())
+        .then(savedSection => {
+            if (savedSection) {
+                setSections(prevSections =>
+                    prevSections.map(s => (s.id === savedSection.id ? savedSection : s))
+                );
+                setEditingSectionId(null);
+            }
+        });
     }
 
     function handleRemoveSection(sectionId) {
@@ -199,7 +225,7 @@ function TodoList({ compact = false }) {
     return (
         <div className="advanced-todo-board">
 
-            <h1> My To-do List</h1>
+            <h1>La mia To-Do List</h1>
 
             {/* 1. Lista delle sezioni (Sviluppo orizzontale) */}
             <div className="sections-container">
@@ -208,13 +234,36 @@ function TodoList({ compact = false }) {
                         
                         {/* Intestazione della sezione */}
                         <div className="section-header">
-                            <h3>
-                                {section.sectionTitle}
-                                <span className="task-count">{section.tasks.length}</span>
-                            </h3>
-                            <button onClick={() => handleRemoveSection(section.id)}>
-                                Delete Section
-                            </button>
+                            {editingSectionId === section.id ? (
+                                <form
+                                    className="section-edit"
+                                    onSubmit={e => {
+                                        e.preventDefault();
+                                        saveEditSection(section.id);
+                                    }}
+                                >
+                                    <input
+                                        type="text"
+                                        value={editSectionTitle}
+                                        onChange={e => setEditSectionTitle(e.target.value)}
+                                        autoFocus
+                                    />
+                                    <button type="submit">Salva</button>
+                                    <button type="button" onClick={() => setEditingSectionId(null)}>
+                                        Annulla
+                                    </button>
+                                </form>
+                            ) : (
+                                <>
+                                    <h3 onClick={() => startEditingSection(section)}>
+                                        {section.sectionTitle}
+                                        <span className="task-count">{section.tasks.length}</span>
+                                    </h3>
+                                    <button type="button" onClick={() => handleRemoveSection(section.id)}>
+                                        Elimina sezione
+                                    </button>
+                                </>
+                            )}
                         </div>
 
                         {/* 2. Lista dei task della sezione */}
@@ -225,20 +274,27 @@ function TodoList({ compact = false }) {
                                     {editingTaskId === task.id ? (
                                         
                                         /* Modalità Modifica: Testo + Priorità */
-                                        <div className="task-edit">
+                                        <form
+                                            className="task-edit"
+                                            onSubmit={e => {
+                                                e.preventDefault();
+                                                saveEdit(task.id);
+                                            }}
+                                        >
                                             <input 
                                                 type="text" 
                                                 value={editTask} 
                                                 onChange={handleEditTaskChange} 
+                                                autoFocus
                                             />
                                             <select value={editPriority} onChange={handleEditPriorityChange}>
                                                 <option value={1}>Priorità: Bassa</option>
                                                 <option value={2}>Priorità: Media</option>
                                                 <option value={3}>Priorità: Alta</option>
                                             </select>
-                                            <button onClick={() => saveEdit(task.id)}>Salva</button>
-                                            <button onClick={() => setEditingTaskId(null)}>Annulla</button>
-                                        </div>
+                                            <button type="submit">Salva</button>
+                                            <button type="button" onClick={() => setEditingTaskId(null)}>Annulla</button>
+                                        </form>
 
                                     ) : (
 
@@ -257,33 +313,41 @@ function TodoList({ compact = false }) {
                             ))}
                         </div>
 
-                        {/* 3. Form "Add task" a scomparsa */}
+                        {/* 3. Form "Aggiungi task" a scomparsa */}
                         {activeSectionId === section.id ? (
-                            <div className="add-task-form">
+                            <form
+                                className="add-task-form"
+                                onSubmit={e => {
+                                    e.preventDefault();
+                                    handleAddTask(section.id);
+                                }}
+                            >
                                 <input 
                                     type="text" 
                                     placeholder="Nuova task..." 
                                     value={taskText} 
                                     onChange={handleTaskTextChange} 
+                                    autoFocus
                                 />
                                 <select value={taskPriority} onChange={handleTaskPriorityChange}>
                                     <option value={1}>Priorità: Bassa</option>
                                     <option value={2}>Priorità: Media</option>
                                     <option value={3}>Priorità: Alta</option>
                                 </select>
-                                <button onClick={() => handleAddTask(section.id)}>
+                                <button type="submit">
                                     Conferma
                                 </button>
-                                <button onClick={() => setActiveSectionId(null)}>
+                                <button type="button" onClick={() => setActiveSectionId(null)}>
                                     Annulla
                                 </button>
-                            </div>
+                            </form>
                         ) : (
                             <button 
+                                type="button"
                                 className="add-task-trigger" 
                                 onClick={() => setActiveSectionId(section.id)}
                             >
-                                Add task
+                                Aggiungi task
                             </button>
                         )}
 
@@ -291,15 +355,16 @@ function TodoList({ compact = false }) {
                 ))}
 
                 {/* 4. Creazione di una nuova sezione (affiancata alle colonne) */}
-                <div className="create-section">
+                <form className="create-section" onSubmit={handleAddSection}>
                     <input 
+                        ref={sectionInputRef}
                         type="text" 
-                        placeholder="Section..." 
+                        placeholder="Nuova sezione..." 
                         value={sectionTitle} 
                         onChange={handleSectionTitleChange} 
                     />
-                    <button onClick={handleAddSection}>+ Add section</button>
-                </div>
+                    <button type="submit">+ Aggiungi sezione</button>
+                </form>
             </div>
 
         </div>

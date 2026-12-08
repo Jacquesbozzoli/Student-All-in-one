@@ -35,7 +35,7 @@ def validate_task_fields(data):
 
 
 
-@todos_bp.route("/gettodos", methods=["GET"])
+@todos_bp.route("/sections", methods=["GET"])
 @login_required
 def get_todos():
     query = (
@@ -47,22 +47,17 @@ def get_todos():
     return jsonify([s.to_dict() for s in sections]), 200
 
 
-@todos_bp.route("/addtodo", methods=["POST"])
+@todos_bp.route("/sections/<int:section_id>/tasks", methods=["POST"])
 @login_required
-def add_todo():
-    data = get_json_dict()
-
-    section_id = parse_int(data.get("sectionId"))
-    if section_id is None or section_id <= 0:
-        return jsonify({"error": "ID sezione non valido"}), 400
-
-    parsed, error = validate_task_fields(data)
-    if error:
-        return jsonify({"error": error}), 400
-
+def add_todo(section_id):
     section = get_user_section(section_id)
     if not section:
         return jsonify({"error": "Section not found"}), 404
+
+    data = get_json_dict()
+    parsed, error = validate_task_fields(data)
+    if error:
+        return jsonify({"error": error}), 400
 
     task_text, task_priority = parsed
     new_task = Task(
@@ -77,7 +72,7 @@ def add_todo():
     return jsonify(new_task.to_dict()), 201
 
 
-@todos_bp.route("/addsection", methods=["POST"])
+@todos_bp.route("/sections", methods=["POST"])
 @login_required
 def add_section():
     data = get_json_dict()
@@ -98,7 +93,25 @@ def add_section():
     return jsonify(new_section.to_dict()), 201
 
 
-@todos_bp.route("/deletesection/<int:section_id>", methods=["DELETE"])
+@todos_bp.route("/sections/<int:section_id>", methods=["PUT"])
+@login_required
+def edit_section(section_id):
+    section = get_user_section(section_id)
+    if not section:
+        return jsonify({"error": "Section not found"}), 404
+
+    data = get_json_dict()
+    title = clean_str(data.get("sectionTitle"), 100)
+    if not title:
+        return jsonify({"error": "Il titolo della sezione è obbligatorio (max 100 caratteri)"}), 400
+
+    section.title = title
+    db.session.commit()
+
+    return jsonify(section.to_dict()), 200
+
+
+@todos_bp.route("/sections/<int:section_id>", methods=["DELETE"])
 @login_required
 def remove_section(section_id):
     section = get_user_section(section_id)
@@ -109,7 +122,7 @@ def remove_section(section_id):
     return "", 204
 
 
-@todos_bp.route("/deletetask/<int:task_id>", methods=["DELETE"])
+@todos_bp.route("/tasks/<int:task_id>", methods=["DELETE"])
 @login_required
 def remove_task(task_id):
     task = get_user_task(task_id)
@@ -120,7 +133,7 @@ def remove_task(task_id):
     return "", 204
 
 
-@todos_bp.route("/edittask/<int:task_id>", methods=["PUT"])
+@todos_bp.route("/tasks/<int:task_id>", methods=["PUT"])
 @login_required
 def edit_task(task_id):
     task = get_user_task(task_id)

@@ -135,4 +135,33 @@ function logout() {
         });
 }
 
-export { getMe, login, register, updateUsername, logout, GOOGLE_LOGIN_URL };
+/**
+ * Disconnects the linked Google account and removes stored OAuth tokens on the server.
+ *
+ * @returns {Promise<{user: object | null, error: string | null}>}
+ * Resolves to `{ user, error }` with the updated user profile or an error message.
+ */
+function disconnectGoogle() {
+    return fetch(`${API_BASE}/google/disconnect`, {
+        method: "POST",
+        credentials: "include",
+    })
+        .then(response =>
+            response.json().then(data => ({
+                ok: response.ok,
+                data,
+            }))
+        )
+        .then(result => {
+            if (!result.ok) {
+                return { user: null, error: result.data.error || "Errore nello scollegamento" };
+            }
+            return { user: result.data, error: null };
+        })
+        .catch(error => {
+            console.error("Failed to disconnect Google:", error);
+            return { user: null, error: "Impossibile contattare il server" };
+        });
+}
+
+export { getMe, login, register, updateUsername, disconnectGoogle, logout, GOOGLE_LOGIN_URL };

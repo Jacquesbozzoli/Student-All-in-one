@@ -40,7 +40,7 @@ app.register_blueprint(exams_bp)
 app.register_blueprint(google_calendar_bp)
 app.register_blueprint(uni_news_bp)
 
-
+# Intercetta qualsiasi eccezione imprevista a livello globale
 def register_error_handlers(flask_app):
     @flask_app.errorhandler(Exception)
     def handle_unexpected_error(exc):

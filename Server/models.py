@@ -1,4 +1,8 @@
+import base64
+import hashlib
+import os
 from datetime import date, datetime, timedelta, timezone
+from cryptography.fernet import Fernet, InvalidToken
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import Date, ForeignKey, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -6,9 +10,51 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 db = SQLAlchemy()
 
+TOKEN_ENC_PREFIX = "enc:"
+
 
 def utc_now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _get_token_fernet():
+    raw_key = os.getenv("TOKEN_ENCRYPTION_KEY")
+    if raw_key:
+        try:
+            return Fernet(raw_key.encode("utf-8"))
+        except ValueError:
+            derived = base64.urlsafe_b64encode(
+                hashlib.sha256(raw_key.encode("utf-8")).digest()
+            )
+            return Fernet(derived)
+
+    secret = os.getenv("SECRET_KEY")
+    if not secret:
+        raise RuntimeError("Imposta TOKEN_ENCRYPTION_KEY o SECRET_KEY nel file .env")
+    derived = base64.urlsafe_b64encode(
+        hashlib.sha256(f"google-tokens:{secret}".encode("utf-8")).digest()
+    )
+    return Fernet(derived)
+
+
+def encrypt_token(value):
+    if not value:
+        return None
+    encrypted = _get_token_fernet().encrypt(value.encode("utf-8")).decode("utf-8")
+    return f"{TOKEN_ENC_PREFIX}{encrypted}"
+
+
+def decrypt_token(value):
+    if not value:
+        return None
+    if not value.startswith(TOKEN_ENC_PREFIX):
+        return value
+    try:
+        return _get_token_fernet().decrypt(
+            value[len(TOKEN_ENC_PREFIX):].encode("utf-8")
+        ).decode("utf-8")
+    except InvalidToken:
+        return None
 
 
 
@@ -35,10 +81,18 @@ class User(db.Model):
         return check_password_hash(self.password_hash, password)
 
     def save_google_tokens(self, tokens):
-        self.google_access_token = tokens["access_token"]
+        self.google_access_token = encrypt_token(tokens["access_token"])
         if "refresh_token" in tokens:
-            self.google_refresh_token = tokens["refresh_token"]
+            self.google_refresh_token = encrypt_token(tokens["refresh_token"])
+        elif self.google_refresh_token and not self.google_refresh_token.startswith(TOKEN_ENC_PREFIX):
+            self.google_refresh_token = encrypt_token(self.google_refresh_token)
         self.google_token_expiry = utc_now() + timedelta(seconds=tokens["expires_in"])
+
+    def get_google_access_token(self):
+        return decrypt_token(self.google_access_token)
+
+    def get_google_refresh_token(self):
+        return decrypt_token(self.google_refresh_token)
 
     def to_dict(self):
         return {

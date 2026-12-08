@@ -14,20 +14,35 @@ GOOGLE_EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/ev
 
 def get_access_token(user):
     if user.google_token_expiry and user.google_token_expiry > utc_now():
-        return user.google_access_token
+        access_token = user.get_google_access_token()
+        if access_token:
+            return access_token
+
+    refresh_token = user.get_google_refresh_token()
+    if not refresh_token:
+        return None
 
     response = requests.post(GOOGLE_TOKEN_URL, data={
         "client_id": os.getenv("GOOGLE_CLIENT_ID"),
         "client_secret": os.getenv("GOOGLE_CLIENT_SECRET"),
-        "refresh_token": user.google_refresh_token,
+        "refresh_token": refresh_token,
         "grant_type": "refresh_token",
     }, timeout=10)
     if not response.ok:
+        try:
+            err = response.json().get("error")
+        except ValueError:
+            err = None
+        if err == "invalid_grant":
+            user.google_access_token = None
+            user.google_refresh_token = None
+            user.google_token_expiry = None
+            db.session.commit()
         return None
 
     user.save_google_tokens(response.json())
     db.session.commit()
-    return user.google_access_token
+    return user.get_google_access_token()
 
 
 def to_rfc3339(value):
@@ -116,6 +131,7 @@ def sync_sessions():
             "summary": f"{exam.name} ({exam_session.session_type})",
             "start": {"date": exam_session.exam_date.isoformat()},
             "end": {"date": (exam_session.exam_date + timedelta(days=1)).isoformat()},
+            "extendedProperties": {"private": {"source": "saio"}},
         })
 
     if not verified_events:
@@ -125,18 +141,55 @@ def sync_sessions():
     if not access_token:
         return jsonify({"error": "Accesso a Google scaduto, rifai il login con Google"}), 401
 
+    headers = {"Authorization": f"Bearer {access_token}"}
     created = 0
+    updated = 0
     for event in verified_events:
         response = requests.post(
             GOOGLE_EVENTS_URL,
             json=event,
-            headers={"Authorization": f"Bearer {access_token}"},
+            headers=headers,
             timeout=10,
         )
 
         if response.ok:
             created += 1
-        elif response.status_code != 409:
+        elif response.status_code == 409:
+            update_response = requests.put(
+                f"{GOOGLE_EVENTS_URL}/{event['id']}",
+                json={**event, "status": "confirmed"},
+                headers=headers,
+                timeout=10,
+            )
+            if not update_response.ok:
+                return jsonify({"error": "Errore durante l'aggiornamento su Google Calendar"}), 502
+            updated += 1
+        else:
             return jsonify({"error": "Errore durante l'export su Google Calendar"}), 502
 
-    return jsonify({"created": created, "total": len(verified_events)}), 200
+    current_ids = {event["id"] for event in verified_events}
+    existing_response = requests.get(
+        GOOGLE_EVENTS_URL,
+        params={"privateExtendedProperty": "source=saio"},
+        headers=headers,
+        timeout=10,
+    )
+    deleted = 0
+    if existing_response.ok:
+        for item in existing_response.json().get("items", []):
+            item_id = item.get("id")
+            if item_id and item_id not in current_ids and item.get("status") != "cancelled":
+                delete_response = requests.delete(
+                    f"{GOOGLE_EVENTS_URL}/{item_id}",
+                    headers=headers,
+                    timeout=10,
+                )
+                if delete_response.ok or delete_response.status_code == 410:
+                    deleted += 1
+
+    return jsonify({
+        "created": created,
+        "updated": updated,
+        "deleted": deleted,
+        "total": len(verified_events),
+    }), 200

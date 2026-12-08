@@ -295,12 +295,19 @@ function Sidebar({ selectedOption, compact = false }) {
                 </div>
 
                 {showAddExam && (
-                    <div className="sidebar-form">
+                    <form
+                        className="sidebar-form"
+                        onSubmit={e => {
+                            e.preventDefault();
+                            handleAddExam();
+                        }}
+                    >
                         <input
                             type="text"
                             placeholder="Nome esame..."
                             value={examName}
                             onChange={e => setExamName(e.target.value)}
+                            autoFocus
                         />
                         <div className="sidebar-form-row">
                             <label className="sidebar-field">
@@ -323,14 +330,14 @@ function Sidebar({ selectedOption, compact = false }) {
                             </label>
                         </div>
                         <div className="sidebar-form-actions">
-                            <button className="btn-primary" onClick={handleAddExam}>
+                            <button type="submit" className="btn-primary">
                                 Salva
                             </button>
-                            <button className="btn-secondary" onClick={() => setShowAddExam(false)}>
+                            <button type="button" className="btn-secondary" onClick={() => setShowAddExam(false)}>
                                 Annulla
                             </button>
                         </div>
-                    </div>
+                    </form>
                 )}
 
                 {exams.length === 0 && (
@@ -346,11 +353,18 @@ function Sidebar({ selectedOption, compact = false }) {
                         >
                             {/* Intestazione esame (Modifica / Lettura) */}
                             {editingExamId === exam.id ? (
-                                <div className="sidebar-form compact">
+                                <form
+                                    className="sidebar-form compact"
+                                    onSubmit={e => {
+                                        e.preventDefault();
+                                        saveEditExam(exam.id);
+                                    }}
+                                >
                                     <input
                                         type="text"
                                         value={editExamName}
                                         onChange={e => setEditExamName(e.target.value)}
+                                        autoFocus
                                     />
                                     <div className="sidebar-form-row">
                                         <label className="sidebar-field">
@@ -373,14 +387,14 @@ function Sidebar({ selectedOption, compact = false }) {
                                         </label>
                                     </div>
                                     <div className="sidebar-form-actions">
-                                        <button className="btn-primary" onClick={() => saveEditExam(exam.id)}>
+                                        <button type="submit" className="btn-primary">
                                             Salva
                                         </button>
-                                        <button className="btn-secondary" onClick={() => setEditingExamId(null)}>
+                                        <button type="button" className="btn-secondary" onClick={() => setEditingExamId(null)}>
                                             Annulla
                                         </button>
                                     </div>
-                                </div>
+                                </form>
                             ) : (
                                 <div className="exam-card-header">
                                     <div className="exam-card-title-group">
@@ -401,17 +415,23 @@ function Sidebar({ selectedOption, compact = false }) {
                                 {exam.sessions.map(session => (
                                     <div key={session.id}>
                                         {editingSessionId === session.id ? (
-                                            <div className="sidebar-form compact">
+                                            <form
+                                                className="sidebar-form compact"
+                                                onSubmit={e => {
+                                                    e.preventDefault();
+                                                    saveEditSession(session.id);
+                                                }}
+                                            >
                                                 <div className="date-picker-it">
                                                     <span className={editSessionDate ? "" : "placeholder"}>
                                                         {formatItalianDate(editSessionDate)}
                                                     </span>
-                                                    <i className="fa-regular fa-calendar"></i>
                                                     <input
                                                         type="date"
                                                         value={editSessionDate}
                                                         onClick={openDatePicker}
                                                         onChange={e => setEditSessionDate(e.target.value)}
+                                                        autoFocus
                                                     />
                                                 </div>
                                                 <select
@@ -423,14 +443,14 @@ function Sidebar({ selectedOption, compact = false }) {
                                                     ))}
                                                 </select>
                                                 <div className="sidebar-form-actions">
-                                                    <button className="btn-primary" onClick={() => saveEditSession(session.id)}>
+                                                    <button type="submit" className="btn-primary">
                                                         Salva
                                                     </button>
-                                                    <button className="btn-secondary" onClick={() => setEditingSessionId(null)}>
+                                                    <button type="button" className="btn-secondary" onClick={() => setEditingSessionId(null)}>
                                                         Annulla
                                                     </button>
                                                 </div>
-                                            </div>
+                                            </form>
                                         ) : (
                                             <div className="session-row">
                                                 <div className="session-info">
@@ -456,17 +476,23 @@ function Sidebar({ selectedOption, compact = false }) {
 
                             {/* Form "Aggiungi appello" a comparsa */}
                             {activeExamId === exam.id ? (
-                                <div className="sidebar-form compact">
+                                <form
+                                    className="sidebar-form compact"
+                                    onSubmit={e => {
+                                        e.preventDefault();
+                                        handleAddSession(exam.id);
+                                    }}
+                                >
                                     <div className="date-picker-it">
                                         <span className={sessionDate ? "" : "placeholder"}>
                                             {formatItalianDate(sessionDate)}
                                         </span>
-                                        <i className="fa-regular fa-calendar"></i>
                                         <input
                                             type="date"
                                             value={sessionDate}
                                             onClick={openDatePicker}
                                             onChange={e => setSessionDate(e.target.value)}
+                                            autoFocus
                                         />
                                     </div>
                                     <select
@@ -478,14 +504,14 @@ function Sidebar({ selectedOption, compact = false }) {
                                         ))}
                                     </select>
                                     <div className="sidebar-form-actions">
-                                        <button className="btn-primary" onClick={() => handleAddSession(exam.id)}>
+                                        <button type="submit" className="btn-primary">
                                             Conferma
                                         </button>
-                                        <button className="btn-secondary" onClick={() => setActiveExamId(null)}>
+                                        <button type="button" className="btn-secondary" onClick={() => setActiveExamId(null)}>
                                             Annulla
                                         </button>
                                     </div>
-                                </div>
+                                </form>
                             ) : (
                                 <button
                                     className="btn-add-session"

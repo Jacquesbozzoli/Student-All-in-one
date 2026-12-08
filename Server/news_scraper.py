@@ -16,6 +16,7 @@ MAX_TEXT_CHARS = 60000
 CHUNK_SIZE_CHARS = 10000
 CHUNK_OVERLAP_LINES = 3
 MAX_CHUNKS = 6
+MAX_REDIRECTS = 5
 
 NOISY_TAGS = [
     "script",
@@ -23,10 +24,7 @@ NOISY_TAGS = [
     "noscript",
     "svg",
     "nav",
-    "footer",
-    "header",
     "aside",
-    "form",
     "iframe",
 ]
 NOISY_ROLES = {"navigation", "banner", "contentinfo", "search"}
@@ -108,6 +106,9 @@ def clean_html(html, base_url):
     soup = BeautifulSoup(html, "html.parser")
 
     for tag in soup(NOISY_TAGS):
+        tag.decompose()
+
+    for tag in soup.select("body > header, body > footer"):
         tag.decompose()
 
     for tag in soup.find_all(attrs={"role": True}):
@@ -290,13 +291,23 @@ def validate_news_items(raw_items, fallback_url):
 
 
 def scrape_university_news(url):
-    safe_url = validate_url(url)
+    current_url = validate_url(url)
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; StudentAllInOne/1.0)"}
 
-    response = requests.get(
-        safe_url,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; StudentAllInOne/1.0)"},
-        timeout=30,
-    )
+    for _ in range(MAX_REDIRECTS + 1):
+        response = requests.get(
+            current_url,
+            headers=headers,
+            timeout=30,
+            allow_redirects=False,
+        )
+        if response.is_redirect:
+            current_url = validate_url(urljoin(current_url, response.headers["Location"]))
+            continue
+        break
+    else:
+        raise ValueError("Troppi redirect nella pagina indicata")
+
     if not response.ok:
         raise RuntimeError(f"Impossibile scaricare la pagina (HTTP {response.status_code})")
 

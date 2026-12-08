@@ -392,11 +392,6 @@
     color: #8e8e8e;
 }
 
-.date-picker-it i {
-    font-size: 13px;
-    color: #9ca3af;
-}
-
 .date-picker-it input[type="date"] {
     position: absolute;
     inset: 0;

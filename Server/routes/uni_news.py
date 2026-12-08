@@ -1,9 +1,12 @@
+import math
 from flask import Blueprint, current_app, jsonify, request, session
 from models import db, NewsItem, User, utc_now
 from news_scraper import scrape_university_news
 from routes.auth import login_required
 
 uni_news_bp = Blueprint("uni_news", __name__, url_prefix="/api/uni-news")
+
+REFRESH_COOLDOWN_SECONDS = 120
 
 
 def serialize_user_news(user):
@@ -36,6 +39,14 @@ def refresh_uni_news():
     target_url = (data.get("url") or user.news_url or "").strip()
     if not target_url:
         return jsonify({"error": "Inserisci un URL da cui estrarre le notizie"}), 400
+
+    if user.news_updated_at:
+        elapsed = (utc_now() - user.news_updated_at).total_seconds()
+        if elapsed < REFRESH_COOLDOWN_SECONDS:
+            remaining = max(1, math.ceil(REFRESH_COOLDOWN_SECONDS - elapsed))
+            return jsonify({
+                "error": f"Attendi ancora {remaining} secondi prima di aggiornare nuovamente le notizie"
+            }), 429
 
     try:
         scraped_items = scrape_university_news(target_url)

@@ -42,6 +42,12 @@ function formatDistanceLabel(option) {
     return `Media: ${option.avgDistance} gg`;
 }
 
+function formatItalianDate(dateStr) {
+    if (!dateStr) return "";
+    const [year, month, day] = dateStr.split("-");
+    return `${day}/${month}/${year}`;
+}
+
 function getPlaceholderText(hasSavedOption) {
     if (hasSavedOption) {
         return "Combinazione salvata caricata sul calendario. Clicca su \"Calcola combinazioni\" per ricalcolare le 3 proposte.";
@@ -129,9 +135,12 @@ function Header({ selectedOption, onSelectOption }) {
                 return;
             }
 
-            const { created, total } = response.result;
+            const { created, updated = 0, deleted = 0, total } = response.result;
+            const parts = [`${created} nuovi`];
+            if (updated > 0) parts.push(`${updated} aggiornati`);
+            if (deleted > 0) parts.push(`${deleted} rimossi`);
             setSyncIsError(false);
-            setSyncMessage(`Esportazione completata (${created} nuovi su ${total} appelli).`);
+            setSyncMessage(`Esportazione completata (${parts.join(", ")} su ${total} appelli).`);
         });
     }
 
@@ -266,7 +275,7 @@ function Header({ selectedOption, onSelectOption }) {
                                     <span className="option-score">{option.score}%</span>
                                 </div>
                                 <div className="option-card-details">
-                                    <span>Fine: {option.endDate}</span>
+                                    <span>Fine: {formatItalianDate(option.endDate)}</span>
                                     <span>{formatDistanceLabel(option)}</span>
                                     <span>{option.examCount} esami</span>
                                 </div>
