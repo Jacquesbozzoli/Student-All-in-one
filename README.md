@@ -9,9 +9,9 @@ Applicazione web full-stack per organizzare la vita universitaria in un unico am
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-SQLAlchemy_2-4169E1?logo=postgresql&logoColor=white)
 ![FullCalendar](https://img.shields.io/badge/FullCalendar-7-1E40AF)
 ![Groq](https://img.shields.io/badge/Groq_API-Structured_JSON-F55036)
-![Licenza](https://img.shields.io/badge/Licenza-DA_COMPLETARE-lightgrey)
+[![Licenza: MIT](https://img.shields.io/badge/Licenza-MIT-green.svg)](./LICENSE)
 
-> Progetto realizzato per l'esame di **Tecnologie Web** (A.A. 2026-27) — `[DA COMPLETARE: Nome Cognome / Matricola / Link demo se presente]`
+> Progetto realizzato per l'esame di **Tecnologie Web** (A.A. 2026-27) — Jacques Bozzoli
 
 ---
 
@@ -30,33 +30,33 @@ Applicazione web full-stack per organizzare la vita universitaria in un unico am
 
 ## Obiettivo e problema risolto
 
-Uno studente universitario si trova abitualmente a gestire il proprio studio su strumenti scollegati tra loro: un foglio o delle note per incastrare le date degli appelli, un'app separata per le liste di cose da fare, Google Calendar per gli impegni personali, un timer per le sessioni di studio e il sito del proprio corso di laurea (spesso poco pratico e con strutture HTML differenti da ateneo ad ateneo) da controllare a mano per bandi e avvisi.
+Uno studente universitario si trova abitualmente a gestire il proprio studio su strumenti scollegati tra loro: un foglio o delle note per incastrare le date degli appelli, un'app separata per le liste di cose da fare, Google Calendar per gli impegni personali, un timer per le sessioni di studio e il sito del proprio corso di laurea da controllare a mano per bandi e avvisi.
 
 Il problema più oneroso riguarda la **pianificazione della sessione d'esami**: con 4–6 esami e più appelli per ciascuno — spesso divisi in scritto e orale con vincolo d'ordine — valutare a mano le combinazioni possibili bilanciando la data di chiusura della sessione, la distanza tra un appello e il successivo e i giorni di preparazione prima degli esami da più CFU diventa rapidamente scomodo.
 
 **Student All-in-One** riunisce questi flussi in una singola applicazione multi-utente con isolamento dei dati per account, offrendo:
 - gestione strutturata di esami, appelli e calcolo automatico delle 3 migliori combinazioni secondo pesi impostati dallo studente;
 - esportazione e sincronizzazione della combinazione scelta direttamente sul proprio Google Calendar;
-- gestione di attività suddivise in sezioni con ordinamento per priorità;
+- gestione di task suddivisi in sezioni con ordinamento per priorità;
 - raccolta automatica e riassunto degli avvisi da una qualunque pagina web universitaria configurata dall'utente;
-- timer Pomodoro integrato con stato persistente durante la navigazione tra le viste.
+- timer Pomodoro integrato.
 
 ---
 
 ## Funzionalità principali e interfaccia
 
-L'interfaccia è una **Single Page Application** in tema scuro con barra di navigazione fissa (`Navbar`) e menu utente a tendina (modifica username, scollegamento account Google e logout). Le viste disponibili sono 7:
+L'interfaccia è una **Single Page Application** con barra di navigazionee menu utente a tendina. Le viste disponibili sono 7:
 
-1. **Login / Registrazione (`LoginPage`)**: accesso con email e password oppure tramite Google OAuth 2.0, con gestione unificata dei profili e segnalazione di eventuali conflitti di account.
-2. **Dashboard (`DashboardPage`)**: griglia a 6 colonne (Bento Grid) che aggrega le anteprime compatte dei moduli principali: prossimi 3 appelli della combinazione attiva, impegni Google Calendar dei prossimi 7 giorni, timer Pomodoro interattivo, task in sospeso e ultime notizie universitarie.
+1. **Login / Registrazione (`LoginPage`)**: accesso con email e password oppure tramite Google OAuth 2.0.
+2. **Dashboard (`DashboardPage`)**: griglia che aggrega le anteprime compatte dei moduli principali: prossimi 3 appelli della combinazione attiva, impegni Google Calendar dei prossimi 7 giorni, timer Pomodoro interattivo, task in sospeso e ultime notizie universitarie.
 3. **Sessione Esami (`ExamCalendar`, `Sidebar`, `Header`)**:
    - sidebar sinistra con countdown ai prossimi appelli e gestione completa di esami (nome, CFU, colore) e relativi appelli (data, tipologia *Scritto / Orale / Tesina*);
-   - header superiore con 3 slider di preferenza (`0.00–1.00`), calcolo delle 3 migliori combinazioni con punteggio percentuale e pulsante di esportazione su Google Calendar;
+   - header superiore con 3 slider di preferenza, calcolo delle 3 migliori combinazioni e pulsante di esportazione su Google Calendar;
    - calendario mensile interattivo (`FullCalendar`) che si sposta automaticamente sul mese del primo appello della combinazione selezionata.
-4. **To-Do List (`TodoList`)**: bacheca a colonne orizzontali con sezioni personalizzabili, task ordinati per priorità (Bassa, Media, Alta), modifica inline sia dei task sia dei titoli delle sezioni e supporto all'invio da tastiera.
-5. **Google Calendar (`GoogleCalendarPage`)**: collegamento guidato dell'account Google e visualizzazione mensile degli eventi reali con caricamento dinamico della sola finestra di date visibile (`datesSet`).
+4. **To-Do List (`TodoList`)**: bacheca con sezioni personalizzabili, task ordinati per priorità (Alta, Media, Bassa).
+5. **Google Calendar (`GoogleCalendarPage`)**: collegamento all'account Google e visualizzazione mensile degli eventi del proprio calendar.
 6. **Notizie Università (`UniNewsPage`)**: configurazione dell'URL della bacheca del proprio corso, estrazione on-demand con riassunto in italiano e griglia di card con link diretto alla fonte originale.
-7. **Pomodoro (`PomodoroPage`)**: timer configurabile (durata Pomodoro, pausa breve, pausa lunga, intervallo, avvio automatico) sincronizzato via `localStorage` tra la vista dedicata e il widget della Dashboard.
+7. **Pomodoro (`PomodoroPage`)**: timer configurabile (durata Pomodoro, pausa breve, pausa lunga, intervallo, avvio automatico).
 
 ### Operazioni CRUD implementate
 
@@ -74,15 +74,21 @@ Tutte le rotte protette richiedono sessione autenticata (`@login_required`) e fi
 
 ### Screenshot dell'interfaccia
 
-> `[DA COMPLETARE: salvare gli screenshot reali in ./docs/screenshots/]`
-
 | Dashboard | Sessione Esami & Ottimizzatore |
 | :---: | :---: |
-| ![Dashboard](./docs/screenshots/dashboard.png) | ![Sessione Esami](./docs/screenshots/exams.png) |
+| ![Dashboard](./.docs/screenshots/Dashboard.png) | ![Sessione Esami](./.docs/screenshots/Sessione_esami.png) |
 
 | To-Do List | Notizie Università |
 | :---: | :---: |
-| ![To-Do List](./docs/screenshots/todolist.png) | ![Notizie Università](./docs/screenshots/uninews.png) |
+| ![To-Do List](./.docs/screenshots/Todo_list.png) | ![Notizie Università](./.docs/screenshots/Notizie_uni.png) |
+
+| Google Calendar | Pomodoro |
+| :---: | :---: |
+| ![Google Calendar](./.docs/screenshots/Google_calendar.png) | ![Pomodoro](./.docs/screenshots/Pomodoro.png) |
+
+| Login / Registrazione |
+| :---: |
+| ![Login](./.docs/screenshots/Login.png) |
 
 ---
 
@@ -98,8 +104,8 @@ flowchart TD
     subgraph Backend["Backend REST API (Python + Flask — localhost:5000)"]
         Routes["Flask Blueprints<br/>auth · todos · exams · google_calendar · uni_news"]
         Validators["validators.py<br/>Validazione input & type-safety"]
-        Optimizer["sessionOptimizerAlgoritm.py<br/>Backtracking + scoring MCDA"]
-        Scraper["news_scraper.py<br/>Anti-SSRF · BeautifulSoup · Chunking"]
+        Optimizer["sessionOptimizerAlgoritm.py<br/>Backtracking"]
+        Scraper["news_scraper.py<br/>Anti-SSRF · BeautifulSoup"]
         Models["models.py<br/>SQLAlchemy ORM + Fernet (token Google)"]
     end
 
@@ -126,14 +132,14 @@ flowchart TD
 | :--- | :--- | :--- |
 | **Frontend** | React 19, React DOM, Vanilla CSS | Interfaccia a componenti, stato locale/condiviso, layout dark Bento Grid |
 | **Calendario UI** | `@fullcalendar/react` 7 (`dayGridPlugin`, `classicThemePlugin`, `itLocale`) | Calendario mensile per appelli d'esame ed eventi Google Calendar |
-| **Tooling Frontend** | Node.js, Vite 8, `@vitejs/plugin-react`, `oxlint` | Dev server HMR, bundling di produzione (`dist/`), linting statico |
+| **Tooling Frontend** | Node.js, Vite 8, `@vitejs/plugin-react`, `oxlint` | Dev server, linting statico |
 | **Backend** | Python 3, Flask 3.1, Flask-CORS, Werkzeug, `python-dotenv` | API REST modulari a Blueprint, cookie firmati, hashing password, gestione errori globale |
 | **Database & ORM** | PostgreSQL, SQLAlchemy 2, Flask-SQLAlchemy, Flask-Migrate, Alembic, `psycopg2-binary` | Modello relazionale multi-utente, query tipizzate, evoluzione schema versionata |
 | **Sicurezza & Integrazioni** | `cryptography` (Fernet), `requests`, `beautifulsoup4`, `groq` | Cifratura token OAuth nel DB, chiamate Google/scraping, estrazione AI strutturata |
 
 ### Motivazione critica delle scelte (Trade-off)
 
-- **SPA React con navigazione a stato invece di MPA o React Router**
+- **SPA React con navigazione a stato invece di React Router**
   - *Scelta*: in `Client/src/App.jsx` il cambio di schermata è governato dallo stato `activeView` e dal rendering condizionale, con un unico `index.html`.
   - *Trade-off*: azzera il boilerplate di routing e i ricaricamenti di pagina, mantenendo l'intera app leggera (solo 2 dipendenze runtime: React e FullCalendar). Il compromesso noto è che l'URL nel browser resta `/` (quindi `F5` riporta alla Dashboard e i tasti Indietro/Avanti non cambiano vista), scelta accettabile per un workspace privato autenticato che non richiede indicizzazione SEO.
 - **Componenti polimorfici (`compact`) e organizzazione *feature-based***
@@ -145,7 +151,7 @@ flowchart TD
 - **Database relazionale PostgreSQL con colonna `JSON` ibrida per `Option` e `localStorage` per Pomodoro**
   - *Scelta*: le entità strutturate (`users`, `section`, `task`, `exam`, `exam_session`, `news_item`) sono modellate relazionalmente con chiavi esterne e cancellazioni in cascata (`delete-orphan`). La combinazione scelta (`Option.sessions`) è invece salvata come colonna `JSON` su una relazione 1:1 (`user_id` univoco) e mantenuta coerente dalla funzione `refresh_saved_option()` ad ogni modifica o eliminazione di esami/appelli. Lo stato del Pomodoro vive invece in `localStorage`.
   - *Trade-off*: si ottiene integrità referenziale dove serve, lettura immediata della combinazione senza join complesse e zero chiamate di rete per il timer locale.
-- **Cookie di sessione firmati (`HttpOnly`, `SameSite=Lax`) invece di JWT in `localStorage`**
+- **Cookie di sessione firmati (`HttpOnly`) invece di JWT in `localStorage`**
   - *Scelta*: autenticazione tramite `session["user_id"]` firmata da Flask con `SECRET_KEY`.
   - *Trade-off*: protegge il token di sessione da lettura via JavaScript (attacchi XSS) senza dover gestire manualmente refresh token lato frontend; in compenso, essendo cookie stateless, la revoca forzata lato server prima della scadenza richiederebbe sessioni server-side (es. Redis/`Flask-Session`).
 
@@ -182,6 +188,8 @@ Per evitare il rallentamento di `setInterval` quando la scheda del browser è in
 
 ```text
 Student All-in-one/
+├── LICENSE                                # Licenza MIT
+├── README.md                              # Documentazione del progetto
 ├── Client/                                # Frontend React + Vite (SPA)
 │   ├── index.html                         # Entry HTML unica della SPA
 │   ├── package.json                       # Dipendenze e script (dev, build, lint)
