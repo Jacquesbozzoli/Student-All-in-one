@@ -20,11 +20,10 @@ Applicazione web full-stack per organizzare la vita universitaria in un unico am
 1. [Obiettivo e problema risolto](#obiettivo-e-problema-risolto)
 2. [Funzionalità principali e interfaccia](#funzionalità-principali-e-interfaccia)
 3. [Architettura e scelte tecnologiche](#architettura-e-scelte-tecnologiche)
-4. [Approfondimenti autonomi e innovazione](#approfondimenti-autonomi-e-innovazione)
-5. [Struttura del progetto](#struttura-del-progetto)
-6. [Installazione e avvio locale](#installazione-e-avvio-locale)
-7. [Presentazione del progetto](#presentazione-del-progetto)
-8. [Dichiarazione sull'uso di strumenti di AI](#dichiarazione-sulluso-di-strumenti-di-ai)
+4. [Struttura del progetto](#struttura-del-progetto)
+5. [Installazione e avvio locale](#installazione-e-avvio-locale)
+6. [Presentazione del progetto](#presentazione-del-progetto)
+7. [Dichiarazione sull'uso di strumenti di AI](#dichiarazione-sulluso-di-strumenti-di-ai)
 
 ---
 
@@ -154,33 +153,18 @@ flowchart TD
 - **Cookie di sessione firmati (`HttpOnly`) invece di JWT in `localStorage`**
   - *Scelta*: autenticazione tramite `session["user_id"]` firmata da Flask con `SECRET_KEY`.
   - *Trade-off*: protegge il token di sessione da lettura via JavaScript (attacchi XSS) senza dover gestire manualmente refresh token lato frontend; in compenso, essendo cookie stateless, la revoca forzata lato server prima della scadenza richiederebbe sessioni server-side (es. Redis/`Flask-Session`).
-
----
-
-## Approfondimenti autonomi e innovazione
-
-Oltre alle funzionalità CRUD di base, il progetto integra quattro moduli sviluppati ad hoc per risolvere problemi non banali del dominio applicativo:
-
-### 1. Ottimizzatore della sessione d'esami (`Server/sessionOptimizerAlgoritm.py`)
-Modulo Python puro (disaccoppiato da Flask e SQLAlchemy) che calcola le **3 migliori combinazioni di appelli** tramite ricerca combinatoria e analisi multi-criterio:
-- **Backtracking con potatura e guardrails**: ordina cronologicamente gli appelli futuri e costruisce combinazioni valide imponendo i vincoli di dominio (un solo appello per coppia `(esame, tipologia)`, mai due prove nello stesso giorno, lo *Scritto* deve precedere l'*Orale* dello stesso esame). Per evitare esplosioni combinatorie applica pruning anticipato (`len(candidates) - start < needed`) e limiti rigidi (`MAX_SOLUTIONS = 50000`, `MAX_STEPS = 200000`).
-- **Scoring multi-obiettivo con normalizzazione Min-Max**: valuta ogni soluzione su 3 metriche eterogenee — data di fine sessione (`finish`), penalità inversa sulla vicinanza tra appelli consecutivi $\sum -1/d$ (`distance`) e giorni di preparazione pesati sui CFU distribuiti per numero di prove tramite `collections.Counter` (`hard`). Le 3 colonne vengono normalizzate in $[0, 1]$ e combinate con i pesi scelti dallo studente tramite slider.
-
-### 2. Autenticazione OAuth 2.0 / OIDC e sincronizzazione Google Calendar (`routes/auth.py`, `routes/google_calendar.py`)
-- **Authorization Code Flow lato server**: gestisce `state` crittografico anti-CSRF (`secrets.token_urlsafe`), scambio server-to-server di `code` + `client_secret` e richiesta di `access_type=offline` per ottenere il `refresh_token`. Supporta sia login diretto con Google sia collegamento successivo su un account email/password esistente, intercettando eventuali conflitti di associazione (`?google=conflict`).
-- **Cifratura at-rest e ciclo di vita dei token**: `access_token` e `refresh_token` sono cifrati nel database tramite `cryptography.fernet.Fernet` (`models.py`). Prima di interrogare Google Calendar, `get_access_token()` rinnova automaticamente l'`access_token` se scaduto e, in caso di revoca lato Google (`invalid_grant`), azzera i token nel DB. È presente inoltre la disconnessione manuale (`POST /api/auth/google/disconnect`) dal menu della Navbar.
-- **Export idempotente con aggiornamento e pulizia**: gli appelli vengono esportati con ID deterministico `saio<session_id>` e proprietà privata `extendedProperties.private.source = "saio"`. Se un evento esiste già (`409 Conflict`), il server esegue una `PUT` con `"status": "confirmed"` (aggiornando date/titoli modificati o ripristinando eventi rimossi), quindi interroga gli eventi marcati `source=saio` per eliminare (`DELETE`) quelli rimasti da combinazioni precedenti.
-
-### 3. Pipeline di scraping universale con LLM (`Server/news_scraper.py`, `routes/uni_news.py`)
-Poiché ogni ateneo usa markup HTML diverso, lo scraper non si affida a selettori fissi per singolo sito ma adotta una pipeline in 7 stadi:
-1. **Validazione URL anti-SSRF**: controlla schema `http/https`, risolve il DNS (`socket.getaddrinfo`) e blocca IP privati, loopback o riservati (`ipaddress`). I redirect automatici sono disabilitati (`allow_redirects=False`) e ogni `Location` viene rivalidata fino a un massimo di `MAX_REDIRECTS = 5`.
-2. **Pulizia HTML (`BeautifulSoup`)**: elimina tag di rumore (`script`, `style`, `nav`, `aside`, `iframe`) e solo `body > header, body > footer` (preservando i titoli in `<article><header>` e i wrapper `<form>` di pagine ASP.NET), isola il contenitore principale e converte i link `<a href>` in `testo (url_assoluto)` via `urljoin`.
-3. **Chunking con overlap**: spezza il testo (max 60.000 caratteri) in blocchi da 10.000 caratteri con 3 righe di sovrapposizione per non troncare notizie a cavallo tra due blocchi.
-4. **Estrazione vincolata via Groq API**: invia ogni chunk a `openai/gpt-oss-20b` (`temperature: 0.1`) imponendo uno schema rigoroso (`response_format: json_schema`, `strict: True`) che restituisce `title`, `date`, `url` e `summary` in italiano.
-5. **Deduplicazione, cache su DB e rate limiting**: fonde i duplicati derivanti dall'overlap, salva le notizie in `news_item` per consultazioni istantanee (`GET /api/uni-news`) e applica un cooldown di 120 secondi per utente su `POST /api/uni-news/refresh` (`429 Too Many Requests`) per evitare abusi sulla quota API.
-
-### 4. Timer Pomodoro drift-free e persistente (`Client/src/pomodoro/PomodoroPage.jsx`)
-Per evitare il rallentamento di `setInterval` quando la scheda del browser è in background, il countdown calcola ad ogni tick la differenza rispetto al timestamp assoluto di fine fase (`endTime - Date.now()`). Stato e impostazioni sono salvati in `localStorage`, permettendo al timer di proseguire senza azzerarsi al cambio di vista o al refresh della pagina e mantenendo allineati la vista completa e il widget compatto della Dashboard.
+- **Ottimizzatore della sessione d'esami tramite backtracking**
+  - *Scelta*: modulo Python puro (disaccoppiato da Flask e SQLAlchemy) che esplora le combinazioni di appelli futuri imponendo i vincoli di dominio (un solo appello per coppia `(esame, tipologia)`, mai due prove nello stesso giorno, *Scritto* prima dell'*Orale*) e valuta le soluzioni su 3 metriche — data di fine sessione, penalità inversa sulla vicinanza tra appelli consecutivi $\sum -1/d$ e giorni di preparazione pesati sui CFU — normalizzate in $[0, 1]$ e pesate secondo gli slider utente.
+  - *Trade-off*: per evitare esplosioni combinatorie con molti esami sono stati introdotti pruning anticipato e tetti rigidi (`MAX_SOLUTIONS = 50000`, `MAX_STEPS = 200000`); questo garantisce tempi di risposta rapidi ma, in casi estremi o con vincoli impossibili (es. due unici appelli nello stesso giorno), può esplorare solo una parte dello spazio o non proporre soluzioni parziali.
+- **OAuth 2.0 lato server, cifratura Fernet dei token e sync idempotente con Google Calendar**
+  - *Scelta*: l'intero flusso Authorization Code è gestito dal backend, inclusi account linking, controllo dei conflitti, rinnovo automatico del token e disconnessione manuale. I token di accesso e refresh sono cifrati nel database con Fernet. L'esportazione degli appelli usa ID deterministici e proprietà private: in caso di conflitto (`409`) l'evento esistente viene aggiornato invece di essere duplicato, e al termine vengono rimossi gli eventi rimasti da combinazioni precedenti.
+  - *Trade-off*: gestire l'intero flusso lato server e cifrare i token aggiunge un po' di complessità al backend rispetto a chiamate dirette dal browser, ma evita di esporre segreti e credenziali al client e rende sicure le esportazioni ripetute.
+- **Pipeline di scraping universale con BeautifulSoup + Groq LLM invece di parser fissi per singolo ateneo**
+  - *Scelta*: per funzionare su bacheche universitarie con HTML molto diversi tra loro, la pagina viene prima validata contro attacchi SSRF (controllo DNS e limite sui redirect), poi ripulita dal rumore HTML con `BeautifulSoup` preservando i link. Il testo viene quindi suddiviso in blocchi con overlap e passato a Groq con uno schema JSON rigido per estrarre titolo, data, link e riassunto; infine i risultati vengono deduplicati e salvati in cache su PostgreSQL.
+  - *Trade-off*: permette di supportare siti diversi senza scrivere selettori specifici, al costo di maggiore latenza in fase di aggiornamento e dipendenza da un'API esterna; per questo le letture normali attingono alla cache del database e il refresh è limitato a una volta ogni 2 minuti per utente.
+- **Timer Pomodoro**
+  - *Scelta*: invece di decrementare un contatore ogni secondo, il timer calcola la differenza rispetto all'istante esatto di fine fase e salva stato e impostazioni nel `localStorage` del browser.
+  - *Trade-off*: evita rallentamenti quando la scheda va in background, mantiene sincronizzati pagina completa e widget della Dashboard e sopravvive al cambio vista e al refresh della pagina; l'unico limite è che eventuali cambi di fase automatici scattano alla riapertura della vista anziché in background.
 
 ---
 
@@ -314,14 +298,15 @@ Comandi utili aggiuntivi nella cartella `Client/`:
 
 ## Presentazione del progetto
 
-- [Scarica la presentazione (PDF)](./docs/presentazione.pdf) <!-- [DA AGGIORNARE CON IL PERCORSO REALE] -->
+- [Scarica la presentazione (PDF)](././.docs/presentazione.pdf)
 
 ---
 
 ## Dichiarazione sull'uso di strumenti di AI
 
 Si dichiara che per la realizzazione del presente progetto software ci si è avvalsi dell'ausilio dei seguenti strumenti di Intelligenza Artificiale Generativa:
-- **[DA COMPILARE: Nome dello strumento, es. GitHub Copilot / ChatGPT / ecc.]**: utilizzato per `[DA COMPILARE: specificare attività, es. supporto al debugging, boilerplate, documentazione]`.
+- **Google Antigravity**: utilizzato come supporto alla scrittura del codice.
+- **Google Gemini**: utilizzato come supporto per il confronto relativamente all'approfondimento di tecnologie e stili architetturali.
 
-L'architettura del software, la logica di business e `[DA COMPILARE: specificare componenti/idee originali]` rimangono interamente frutto dell'elaborazione originale dell'autore.
+L'architettura del software e la logica di business rimangono interamente frutto dell'elaborazione originale dell'autore.
 L'autore dichiara di aver effettuato personalmente la verifica funzionale e di sicurezza del codice generato, assumendosi la piena e personale responsabilità del progetto presentato.
