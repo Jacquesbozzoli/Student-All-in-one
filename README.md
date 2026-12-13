@@ -44,7 +44,7 @@ Il problema più oneroso riguarda la **pianificazione della sessione d'esami**: 
 
 ## Funzionalità principali e interfaccia
 
-L'interfaccia è una **Single Page Application** con barra di navigazionee menu utente a tendina. Le viste disponibili sono 7:
+L'interfaccia è una **Single Page Application** con barra di navigazione e menu utente a tendina. Le viste disponibili sono 7:
 
 1. **Login / Registrazione (`LoginPage`)**: accesso con email e password oppure tramite Google OAuth 2.0.
 2. **Dashboard (`DashboardPage`)**: griglia che aggrega le anteprime compatte dei moduli principali: prossimi 3 appelli della combinazione attiva, impegni Google Calendar dei prossimi 7 giorni, timer Pomodoro interattivo, task in sospeso e ultime notizie universitarie.
@@ -139,13 +139,13 @@ flowchart TD
 ### Motivazione critica delle scelte (Trade-off)
 
 - **SPA React con navigazione a stato invece di React Router**
-  - *Scelta*: in `Client/src/App.jsx` il cambio di schermata è governato dallo stato `activeView` e dal rendering condizionale, con un unico `index.html`.
+  - *Scelta*: il cambio di schermata è governato dallo stato `activeView` e dal rendering condizionale, con un unico `index.html`.
   - *Trade-off*: azzera il boilerplate di routing e i ricaricamenti di pagina, mantenendo l'intera app leggera (solo 2 dipendenze runtime: React e FullCalendar). Il compromesso noto è che l'URL nel browser resta `/` (quindi `F5` riporta alla Dashboard e i tasti Indietro/Avanti non cambiano vista), scelta accettabile per un workspace privato autenticato che non richiede indicizzazione SEO.
 - **Componenti polimorfici (`compact`) e organizzazione *feature-based***
-  - *Scelta*: ogni modulo in `Client/src/` contiene JSX, CSS e file `*API.js` dedicato; i 5 componenti principali accettano una prop `compact` per essere montati sia a schermo intero sia dentro le card della Dashboard.
+  - *Scelta*: ogni modulo frontend raccoglie nella propria cartella vista, foglio di stile e layer API dedicato; i 5 componenti principali accettano una prop `compact` per essere montati sia a schermo intero sia dentro le card della Dashboard.
   - *Trade-off*: evita di duplicare logica di fetch e stato tra pagine e widget, al costo di qualche ramo condizionale in più nei componenti.
 - **Flask + Blueprints invece di un framework monolitico (es. Django) o Node/Express**
-  - *Scelta*: Flask permette di strutturare il backend in modo esplicito (`app.py`, `models.py`, `validators.py`, `routes/*.py`) e si integra naturalmente con l'ecosistema Python usato per l'algoritmo di backtracking, `BeautifulSoup` e l'SDK di `Groq`.
+  - *Scelta*: Flask permette di strutturare il backend in modo esplicito (separando entry point, modelli, validazione e blueprint per dominio) e si integra naturalmente con l'ecosistema Python usato per l'algoritmo di backtracking, `BeautifulSoup` e l'SDK di `Groq`.
   - *Trade-off*: richiede di configurare manualmente validazione, migrazioni e CORS, ma garantisce pieno controllo su ogni richiesta e nessuna "magia" nascosta.
 - **Database relazionale PostgreSQL con colonna `JSON` ibrida per `Option` e `localStorage` per Pomodoro**
   - *Scelta*: le entità strutturate (`users`, `section`, `task`, `exam`, `exam_session`, `news_item`) sono modellate relazionalmente con chiavi esterne e cancellazioni in cascata (`delete-orphan`). La combinazione scelta (`Option.sessions`) è invece salvata come colonna `JSON` su una relazione 1:1 (`user_id` univoco) e mantenuta coerente dalla funzione `refresh_saved_option()` ad ogni modifica o eliminazione di esami/appelli. Lo stato del Pomodoro vive invece in `localStorage`.
@@ -174,6 +174,9 @@ flowchart TD
 Student All-in-one/
 ├── LICENSE                                # Licenza MIT
 ├── README.md                              # Documentazione del progetto
+├── .docs/                                 # Documentazione e media di consegna
+│   ├── presentazione.pdf                  # Slide di presentazione del progetto
+│   └── screenshots/                       # Screenshot delle schermate dell'app
 ├── Client/                                # Frontend React + Vite (SPA)
 │   ├── index.html                         # Entry HTML unica della SPA
 │   ├── package.json                       # Dipendenze e script (dev, build, lint)
@@ -193,6 +196,7 @@ Student All-in-one/
 │       └── pomodoro/                      # Timer Pomodoro persistente
 │
 └── Server/                                # Backend Python + Flask (API REST)
+    ├── requirements.txt                   # Dipendenze Python bloccate
     ├── app.py                             # Inizializzazione Flask, CORS, Blueprint, error handler
     ├── models.py                          # Modelli SQLAlchemy ORM e cifratura Fernet
     ├── validators.py                      # Validazione input server-side (regex, date, pesi)
@@ -266,8 +270,9 @@ python3 -m venv venv
 source venv/bin/activate  # su Windows: venv\Scripts\activate
 
 # Installazione delle dipendenze backend
-# [DA COMPLETARE: se viene generato Server/requirements.txt, sostituire con pip install -r requirements.txt]
-pip install flask flask-cors flask-sqlalchemy flask-migrate psycopg2-binary python-dotenv requests beautifulsoup4 groq cryptography
+pip install -r requirements.txt
+
+# Crea e compila Server/.env come indicato nella sezione precedente
 
 # Applicazione delle migrazioni sul database PostgreSQL
 flask --app app db upgrade
@@ -292,13 +297,11 @@ Comandi utili aggiuntivi nella cartella `Client/`:
 - `npm run lint` — esegue il controllo statico con `oxlint`;
 - `npm run build` — genera il bundle statico di produzione in `Client/dist/`.
 
-> **Account di test / Demo:** `[DA COMPLETARE: inserire eventuali credenziali demo o rimuovere se non previste]`
-
 ---
 
 ## Presentazione del progetto
 
-- [Scarica la presentazione (PDF)](././.docs/presentazione.pdf)
+- [Scarica la presentazione (PDF)](./.docs/presentazione.pdf)
 
 ---
 
